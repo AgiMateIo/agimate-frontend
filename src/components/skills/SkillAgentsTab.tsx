@@ -2,13 +2,17 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
+import { ArrowPathIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { SearchToolbar } from '@/components/ui/SearchToolbar';
 import { useSkillAgentsQuery } from '@/queries/skills';
 import { AgentSummaryResponse } from '@/types';
+import apiService from '@/services/api';
 import { getErrorMessage } from '@/utils/error';
 import { Link } from '@/i18n/navigation';
 import { Button } from '@/components/ui/Button';
+import { Alert } from '@/components/ui/Alert';
+import { Chip } from '@/components/ui/Chip';
+import { ConfirmDeleteModal } from '@/components/ui/ConfirmDeleteModal';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import DeleteAgentSkillModal from '@/components/agents/DeleteAgentSkillModal';
@@ -23,12 +27,16 @@ interface SkillAgentsTabProps {
 
 export default function SkillAgentsTab({ skillId, skillName }: SkillAgentsTabProps) {
   const t = useTranslations('SkillAgents');
+  const tCommon = useTranslations('Common');
 
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
   const debouncedSearch = useDebouncedValue(search);
 
   const [deletingAgent, setDeletingAgent] = useState<AgentSummaryResponse | null>(null);
+  // The agent whose binding is behind the skill — accepting is the only thing
+  // that clears the mark, and it is scoped to this skill.
+  const [refreshingAgent, setRefreshingAgent] = useState<AgentSummaryResponse | null>(null);
   const [showAdd, setShowAdd] = useState(false);
 
   const { data, isFetching: loading, error, refetch } = useSkillAgentsQuery(
@@ -97,12 +105,26 @@ export default function SkillAgentsTab({ skillId, skillName }: SkillAgentsTabPro
                     className="border-b border-border last:border-b-0 hover:bg-surface-secondary transition-colors"
                   >
                     <td className="py-3 px-4 text-sm">
-                      <Link
-                        href={`/dashboard/agents/${agent.id}`}
-                        className="font-medium text-foreground hover:text-accent transition-colors"
-                      >
-                        {agent.name}
-                      </Link>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/dashboard/agents/${agent.id}`}
+                          className="font-medium text-foreground hover:text-accent transition-colors"
+                        >
+                          {agent.name}
+                        </Link>
+                        {agent.needsReinstall && (
+                          <button
+                            type="button"
+                            onClick={() => setRefreshingAgent(agent)}
+                            title={t('updateAvailableHint')}
+                            className="cursor-pointer"
+                          >
+                            <Chip tone="warning" icon={ArrowPathIcon}>
+                              {t('updateAvailable')}
+                            </Chip>
+                          </button>
+                        )}
+                      </div>
                     </td>
                     <td className="py-3 px-4 text-sm text-muted max-w-md">
                       <span className="line-clamp-2">
@@ -168,6 +190,26 @@ export default function SkillAgentsTab({ skillId, skillName }: SkillAgentsTabPro
             refetch();
           }}
         />
+      )}
+
+      {refreshingAgent && (
+        <ConfirmDeleteModal
+          title={t('refreshTitle')}
+          confirmLabel={t('refreshLabel')}
+          cancelLabel={tCommon('cancel')}
+          confirmVariant="warning"
+          defaultError={t('refreshFailed')}
+          fullWidthButtons
+          onConfirm={() => apiService.refreshAgentSkill(refreshingAgent.id, skillId)}
+          onClose={() => setRefreshingAgent(null)}
+          onSuccess={() => {
+            setRefreshingAgent(null);
+            refetch();
+          }}
+        >
+          <p className="text-foreground">{t('refreshBody', { agent: refreshingAgent.name })}</p>
+          <Alert variant="warning">{t('refreshWarning')}</Alert>
+        </ConfirmDeleteModal>
       )}
     </div>
   );

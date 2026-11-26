@@ -144,12 +144,12 @@ export const agentsApi = {
     return httpClient.patch<AgentSkillResponse>(`${API.ENDPOINTS.CONTROL_API}/manage/agents/${agentId}/skills/${skillId}`, data);
   },
 
-  // Marks the agent's skills as installed at their current version — the only
-  // way to clear `needsReinstall` — and RESETS every skill's access rules to
-  // what its author declared, re-creating rows the user deleted. It still
-  // creates no connector bindings. Confirm before calling.
-  async refreshAgentSkills(agentId: string): Promise<void> {
-    return httpClient.post<void>(`${API.ENDPOINTS.CONTROL_API}/manage/agents/${agentId}/skills/refresh`, {});
+  // Accepts the current version of ONE skill on the agent — the only way to
+  // clear its `needsReinstall` — and RESETS that skill's access rules to what
+  // its author declared, re-creating rows the user deleted. Other bindings keep
+  // the version they installed. Confirm before calling.
+  async refreshAgentSkill(agentId: string, skillId: string): Promise<void> {
+    return httpClient.post<void>(`${API.ENDPOINTS.CONTROL_API}/manage/agents/${agentId}/skills/${skillId}/refresh`, {});
   },
 
   // Agent ↔ LLM bindings — an ordered chain (≤5) per purpose. POST appends one

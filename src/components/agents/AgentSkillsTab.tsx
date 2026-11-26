@@ -10,7 +10,6 @@ import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
-import { RowAction } from '@/components/ui/RowAction';
 import { Select } from '@/components/ui/FormField';
 import { ConfirmDeleteModal } from '@/components/ui/ConfirmDeleteModal';
 import {
@@ -71,14 +70,15 @@ export default function AgentSkillsTab({ agentId }: AgentSkillsTabProps) {
     id: string;
     value: DisclosureChoice;
   } | null>(null);
-  const [confirmRefresh, setConfirmRefresh] = useState(false);
+  // The binding whose skill is behind its current version: accepting is per
+  // skill, so the dialog carries the row rather than a yes/no flag.
+  const [refreshingSkill, setRefreshingSkill] = useState<AgentSkillResponse | null>(null);
   const [actionError, setActionError] = useState('');
 
   const bindings = page?.content ?? [];
   // `=== false` is the verdict; a missing field is no verdict at all and must
   // not paint every skill red while a deployment is halfway out.
   const unsatisfied = bindings.filter((b) => b.satisfied === false);
-  const needsReinstall = bindings.some((b) => b.needsReinstall);
 
   // Without the loader skill the axis is not read at all: every body goes into
   // the prompt whatever the bindings say. Said once, under the table, rather
@@ -147,16 +147,17 @@ export default function AgentSkillsTab({ agentId }: AgentSkillsTabProps) {
     }
   };
 
-  // Behind a confirmation: besides clearing `needsReinstall`, a refresh puts
-  // every skill's access rules back to what its author declared — rows the
-  // user deleted come back, and that is not what "refresh" sounds like.
-  const refreshSkills = () => apiService.refreshAgentSkills(agentId);
+  // Behind a confirmation: besides clearing `needsReinstall`, accepting a skill
+  // puts its access rules back to what its author declared — rows the user
+  // deleted come back, and that is not what "refresh" sounds like.
+  const acceptSkill = (binding: AgentSkillResponse) =>
+    apiService.refreshAgentSkill(agentId, binding.skillId);
 
   const handleMutationSuccess = () => {
     setShowAdd(false);
     setDeletingBinding(null);
     setEditingBinding(null);
-    setConfirmRefresh(false);
+    setRefreshingSkill(null);
     invalidateAgentAccess(agentId);
   };
 
@@ -173,13 +174,6 @@ export default function AgentSkillsTab({ agentId }: AgentSkillsTabProps) {
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="text-sm text-muted">{t('skillsTotal', { count: page?.totalElements ?? 0 })}</div>
         <div className="flex items-center gap-2">
-          {needsReinstall && (
-            <RowAction
-              icon={ArrowPathIcon}
-              label={t('refreshSkills')}
-              onClick={() => setConfirmRefresh(true)}
-            />
-          )}
           <Button onClick={() => setShowAdd(true)} className="flex items-center gap-2">
             <PlusIcon className="h-4 w-4" />
             {t('addSkill')}
@@ -245,11 +239,18 @@ export default function AgentSkillsTab({ agentId }: AgentSkillsTabProps) {
                             </span>
                           )}
                           {binding.needsReinstall && (
-                            <span title={t('needsReinstallHint')}>
+                            // The badge is the way in, and it accepts this one
+                            // skill — the other bindings keep their version.
+                            <button
+                              type="button"
+                              onClick={() => setRefreshingSkill(binding)}
+                              title={t('needsReinstallHint')}
+                              className="cursor-pointer"
+                            >
                               <Chip tone="warning" icon={ArrowPathIcon}>
                                 {t('needsReinstall')}
                               </Chip>
-                            </span>
+                            </button>
                           )}
                           {conflictsOf(binding).length > 0 && (
                             <Link
@@ -391,20 +392,24 @@ export default function AgentSkillsTab({ agentId }: AgentSkillsTabProps) {
         />
       )}
 
-      {confirmRefresh && (
+      {refreshingSkill && (
         <ConfirmDeleteModal
-          title={t('refreshSkillsConfirmTitle')}
-          confirmLabel={t('refreshSkills')}
+          title={t('refreshSkillConfirmTitle')}
+          confirmLabel={t('refreshSkillLabel')}
           cancelLabel={tCommon('cancel')}
           confirmVariant="warning"
-          defaultError={t('refreshSkillsFailed')}
+          defaultError={t('refreshSkillFailed')}
           fullWidthButtons
-          onConfirm={refreshSkills}
-          onClose={() => setConfirmRefresh(false)}
+          onConfirm={() => acceptSkill(refreshingSkill)}
+          onClose={() => setRefreshingSkill(null)}
           onSuccess={handleMutationSuccess}
         >
-          <p className="text-foreground">{t('refreshSkillsConfirm')}</p>
-          <Alert variant="warning">{t('refreshSkillsConfirmWarning')}</Alert>
+          <p className="text-foreground">
+            {t('refreshSkillConfirm', {
+              skill: refreshingSkill.skillName ?? t('skillDeleted'),
+            })}
+          </p>
+          <Alert variant="warning">{t('refreshSkillConfirmWarning')}</Alert>
         </ConfirmDeleteModal>
       )}
 

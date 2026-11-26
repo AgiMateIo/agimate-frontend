@@ -48,6 +48,9 @@ export interface AgentSummaryResponse {
   description: string | null;
   instructions: string | null;
   enabled: boolean;
+  // This agent installed the skill before its current version. Optional while an
+  // older backend may still answer — absent is "no verdict", not "up to date".
+  needsReinstall?: boolean;
 }
 
 export interface CreateAgentRequest {
