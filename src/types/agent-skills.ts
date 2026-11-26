@@ -6,7 +6,7 @@
 // skill does not reach the agent at all, neither as prompt text nor as tools.
 
 import type { AccessEffect, PolicyKind } from './agent-connections';
-import type { CredentialFieldSpec } from './skills';
+import type { CredentialFieldSpec, SkillDisclosure } from './skills';
 
 // A connection of the user that fits one requirement of a skill: one with the
 // same params (the same MCP URL) when the requirement declares any, otherwise
@@ -80,11 +80,8 @@ export interface SkillBindingPlanResponse {
   connectors: AgentSkillConnectorStatus[];
 }
 
-// How a skill's body reaches the agent: `EAGER` puts it in the prompt whole,
-// `LAZY` leaves the agent to fetch it when it decides it needs it. Read only for
-// an agent that has the `skill-loader` skill bound — without it every body goes
-// into the prompt whatever this says.
-export type SkillDisclosure = 'EAGER' | 'LAZY';
+// How a skill's body reaches the agent (defined with the skill itself — see
+// `SkillDisclosure` in ./skills).
 
 export interface AgentSkillResponse {
   id: string;
@@ -98,6 +95,8 @@ export interface AgentSkillResponse {
   // True when the bound public skill was updated by its owner since this binding.
   needsReinstall: boolean;
   // What is in effect: this binding's override, or the skill's own default.
+  // Read only for an agent with `skill-loader` bound — without it every body
+  // goes into the prompt whatever this says.
   disclosure: SkillDisclosure;
   // What this binding overrides it with; null = the skill's default is in
   // effect. The default itself is never returned on its own — when the override

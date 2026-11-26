@@ -4,6 +4,11 @@
 // (default), PUBLIC = all public skills, ALL = both, an own public skill once.
 export type SkillScope = 'MINE' | 'PUBLIC' | 'ALL';
 
+// How a skill's body reaches an agent: `EAGER` puts it in the prompt whole,
+// `LAZY` leaves the agent to fetch it when it decides it needs it. A skill's
+// value is the default; a binding may override it.
+export type SkillDisclosure = 'EAGER' | 'LAZY';
+
 // One entry of an access-rule allow-list: a tool/trigger name, optionally
 // narrowed to calls whose arguments match `params` (the ALLOW row's
 // `paramsFilter`). Always an object in JSON — the bare-string form exists only
@@ -96,6 +101,9 @@ export interface SkillDetailResponse extends SkillResponse {
   // SKILL.md body WITHOUT frontmatter. Name/description/connectors live in the
   // dedicated fields above — do not parse frontmatter on the frontend.
   mdContent: string;
+  // The skill's own loading axis (`disclosure:` in the frontmatter, absent
+  // there = EAGER). Detail only; an agent's binding may override it.
+  disclosure: SkillDisclosure;
 }
 
 // Request bodies still send the full SKILL.md (frontmatter + body) as `skillMd`;

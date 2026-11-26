@@ -1,4 +1,4 @@
-import type { SkillConnectorRequirement, SkillDetailResponse, SkillResponse } from '@/types';
+import type { SkillConnectorRequirement, SkillDetailResponse, SkillDisclosure, SkillResponse } from '@/types';
 import { OTHER_CATEGORY, frontmatterCode } from './taxonomy';
 
 // The requirements a skill declares, in declaration order. A backend that
@@ -83,10 +83,14 @@ export function buildSkillMd(
     category?: string;
     tags?: string[];
     starters?: string[];
+    disclosure?: SkillDisclosure;
   },
 ): string {
   const lines = ['---', `name: ${skill.name}`, `title: ${skill.title}`];
   if (skill.description) lines.push(`description: ${skill.description}`);
+  // An absent `disclosure:` means EAGER, so only LAZY has to be written — but
+  // written it must be: an edit that omits it resets a lazy skill to eager.
+  if (skill.disclosure === 'LAZY') lines.push('disclosure: lazy');
   // `OTHER` is what an absent category means, so it is not written out.
   if (skill.category && skill.category !== OTHER_CATEGORY) {
     lines.push(`category: ${scalar(frontmatterCode(skill.category))}`);

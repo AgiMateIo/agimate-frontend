@@ -106,10 +106,18 @@ function SkillDetailContent({ skillId }: { skillId: string }) {
             content: (
               <div className="bg-surface rounded-xl border border-border p-6 space-y-6">
                 {/* Metadata */}
-                <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
                   <div>
                     <span className="text-muted">{t('versionLabel')}</span>
                     <p className="text-foreground">{skill.version}</p>
+                  </div>
+                  <div>
+                    <span className="text-muted" title={t('disclosureHint')}>
+                      {t('disclosureLabel')}
+                    </span>
+                    <p className="text-foreground" title={t('disclosureHint')}>
+                      {skill.disclosure === 'LAZY' ? t('disclosureLazy') : t('disclosureEager')}
+                    </p>
                   </div>
                   <div>
                     <span className="text-muted">{t('createdAt')}</span>
@@ -122,7 +130,7 @@ function SkillDetailContent({ skillId }: { skillId: string }) {
                   {/* The app this copy came from — its own row, since version,
                       device and declaration key all belong to it. */}
                   {skill.origin && (
-                    <div className="sm:col-span-3">
+                    <div className="sm:col-span-2">
                       <span className="text-muted">{t('originApp')}</span>
                       <p className="text-foreground mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                         <Link
