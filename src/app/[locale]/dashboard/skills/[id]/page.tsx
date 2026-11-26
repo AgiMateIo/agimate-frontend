@@ -5,14 +5,11 @@ import { useParams } from 'next/navigation';
 import { Chip } from '@/components/ui/Chip';
 import { useTranslations } from 'next-intl';
 import { useLocale } from 'next-intl';
-import { useQuery } from '@tanstack/react-query';
 import { ArrowLeftIcon } from '@heroicons/react/24/outline';
 import { Link, useRouter } from '@/i18n/navigation';
 import apiService from '@/services/api';
 import { SkillDetailResponse } from '@/types';
 import { useSkillDetailSuspenseQuery, useSkillCacheActions } from '@/queries/skills';
-import { connectorCatalogOptions } from '@/queries/connectors';
-import { connectorNameOf } from '@/utils/connector';
 import { Button } from '@/components/ui/Button';
 import { FormField, TextArea } from '@/components/ui/FormField';
 import { Toggle } from '@/components/ui/Toggle';
@@ -24,8 +21,7 @@ import { useSetBreadcrumb } from '@/contexts/BreadcrumbContext';
 import { useAsyncForm } from '@/hooks/useAsyncForm';
 import { formatDate } from '@/utils/date';
 import { appLabel } from '@/utils/app';
-import { buildSkillMd, skillRequirements } from '@/utils/skill';
-import SkillRequirementChips from '@/components/skills/SkillRequirementChips';
+import { buildSkillMd } from '@/utils/skill';
 import SkillFrontmatterReference from '@/components/skills/SkillFrontmatterReference';
 import { TaxonomyChips } from '@/components/taxonomy/TaxonomyChips';
 import SkillAgentsTab from '@/components/skills/SkillAgentsTab';
@@ -46,9 +42,6 @@ function SkillDetailContent({ skillId }: { skillId: string }) {
   const { invalidateSkill } = useSkillCacheActions();
   const [activeTab, setActiveTab] = useState<Tab>('overview');
   const [showDeleteModal, setShowDeleteModal] = useState(false);
-
-  // Connector catalog → friendly names for the header code chips (session-cached).
-  const { data: catalog } = useQuery(connectorCatalogOptions());
 
   // Inline edit state, re-seeded whenever fresh skill data arrives.
   const [editSkillMd, setEditSkillMd] = useState('');
@@ -89,14 +82,11 @@ function SkillDetailContent({ skillId }: { skillId: string }) {
       {/* Header */}
       <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            {skill.isPublic && (
+          {skill.isPublic && (
+            <div className="mb-1">
               <Chip strong tone="success">{t('public')}</Chip>
-            )}
-            <span className="text-xs text-muted">
-              {t('version', { version: skill.version })}
-            </span>
-          </div>
+            </div>
+          )}
           <h1 className="text-2xl font-bold text-foreground">{skill.title}</h1>
           {skill.description && (
             <p className="text-muted mt-1">{skill.description}</p>
@@ -104,30 +94,6 @@ function SkillDetailContent({ skillId }: { skillId: string }) {
           <div className="mt-2 empty:hidden">
             <TaxonomyChips item={skill} />
           </div>
-          {skill.origin && (
-            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 mt-2 text-xs text-muted">
-              <span>{t('originApp')}:</span>
-              <Link
-                href={`/dashboard/apps/${skill.origin.connectionId}`}
-                className="text-primary hover:underline"
-              >
-                {appLabel(skill.origin) ?? t('originAppUnknown')}
-              </Link>
-              {skill.origin.version && (
-                <span>{t('version', { version: skill.origin.version })}</span>
-              )}
-              {skill.origin.deviceName && <span>· {skill.origin.deviceName}</span>}
-            </div>
-          )}
-          {skill.connectorCodes.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 mt-2">
-              <span className="text-xs text-muted">{t('connectorsLabel')}:</span>
-              <SkillRequirementChips
-                requirements={skillRequirements(skill)}
-                nameOf={(code) => connectorNameOf(catalog, code)}
-              />
-            </div>
-          )}
         </div>
       </div>
 
@@ -140,7 +106,11 @@ function SkillDetailContent({ skillId }: { skillId: string }) {
             content: (
               <div className="bg-surface rounded-xl border border-border p-6 space-y-6">
                 {/* Metadata */}
-                <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
+                  <div>
+                    <span className="text-muted">{t('versionLabel')}</span>
+                    <p className="text-foreground">{skill.version}</p>
+                  </div>
                   <div>
                     <span className="text-muted">{t('createdAt')}</span>
                     <p className="text-foreground">{formatDate(skill.createdAt, locale)}</p>
@@ -149,6 +119,36 @@ function SkillDetailContent({ skillId }: { skillId: string }) {
                     <span className="text-muted">{t('updatedAt')}</span>
                     <p className="text-foreground">{formatDate(skill.updatedAt, locale)}</p>
                   </div>
+                  {/* The app this copy came from — its own row, since version,
+                      device and declaration key all belong to it. */}
+                  {skill.origin && (
+                    <div className="sm:col-span-3">
+                      <span className="text-muted">{t('originApp')}</span>
+                      <p className="text-foreground mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <Link
+                          href={`/dashboard/apps/${skill.origin.connectionId}`}
+                          className="text-primary hover:underline"
+                        >
+                          {appLabel(skill.origin) ?? t('originAppUnknown')}
+                        </Link>
+                        {skill.origin.version && (
+                          <span className="text-muted">
+                            {t('version', { version: skill.origin.version })}
+                          </span>
+                        )}
+                        {skill.origin.deviceName && (
+                          <span className="text-muted">{skill.origin.deviceName}</span>
+                        )}
+                        {skill.origin.key && (
+                          <Chip tone="muted" title={skill.origin.key}>
+                            {skill.origin.key === 'default'
+                              ? t('originDefault')
+                              : skill.origin.key}
+                          </Chip>
+                        )}
+                      </p>
+                    </div>
+                  )}
                 </div>
 
                 {/* Public toggle */}

@@ -44,6 +44,10 @@ export interface SkillConnectorRequirement {
 // resolves to exactly this connection.
 export interface SkillOrigin {
   connectionId: string;
+  // The declaration inside the app this copy came from, and its key. Absent on
+  // an older backend or a row the app no longer declares — never required.
+  connectionSkillId?: string | null;
+  key?: string | null;
   // App kind; null when the app row is already gone.
   code: string | null;
   title: string | null;

@@ -29,11 +29,11 @@ function ConnectorContent({ id }: { id: string }) {
   const [showRegenerate, setShowRegenerate] = useState(false);
   const [showDelete, setShowDelete] = useState(false);
 
-  // The one skill this app brought — its origin names this very instance.
+  // Every skill this app brought — one copy per declaration key, so three for a
+  // desktop app. The origin names this very instance; the copies differ by id.
   const { skills, isPending: skillsPending, error: skillsError } =
     useConnectionSkillsQuery(connector.appId);
-  const originSkill =
-    skills.find((skill) => skill.origin?.connectionId === connector.appId) ?? null;
+  const appSkills = skills.filter((skill) => skill.origin?.connectionId === connector.appId);
 
   const toolsCount = Object.keys(connector.tools ?? {}).length;
   const triggersCount = Object.keys(connector.triggers ?? {}).length;
@@ -137,21 +137,32 @@ function ConnectorContent({ id }: { id: string }) {
               <dd className="text-foreground mt-0.5">{triggersCount}</dd>
             </div>
             <div className="sm:col-span-2">
-              <dt className="text-sm text-muted">{t('skill')}</dt>
+              <dt className="text-sm text-muted">{t('skills')}</dt>
               <dd className="text-foreground mt-0.5">
                 {skillsPending ? (
                   <span className="text-muted">…</span>
                 ) : skillsError ? (
                   <span className="text-muted">—</span>
-                ) : originSkill ? (
-                  <Link
-                    href={`/dashboard/skills/${originSkill.id}`}
-                    className="text-primary hover:underline"
-                  >
-                    {originSkill.title}
-                  </Link>
+                ) : appSkills.length === 0 ? (
+                  <span className="text-muted">{t('noAppSkills')}</span>
                 ) : (
-                  <span className="text-muted">{t('noAppSkill')}</span>
+                  <ul className="space-y-1.5">
+                    {appSkills.map((skill) => (
+                      <li key={skill.id} className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/dashboard/skills/${skill.id}`}
+                          className="text-primary hover:underline"
+                        >
+                          {skill.title || skill.name}
+                        </Link>
+                        {skill.origin?.key && (
+                          <Chip tone="muted" title={t('skillKey')}>
+                            {skill.origin.key}
+                          </Chip>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </dd>
             </div>

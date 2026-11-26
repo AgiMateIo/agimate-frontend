@@ -44,6 +44,12 @@ export default function SkillPickRow({
       <div className="flex items-center gap-2">
         <span className="text-sm font-medium text-foreground">{skill.title}</span>
         <span className="text-xs text-muted">v{skill.version}</span>
+        {/* Copies of one app differ only by this key, so it has to be visible. */}
+        {skill.origin?.key && (
+          <Chip tone="muted" title={tSkills('originKey')}>
+            {skill.origin.key}
+          </Chip>
+        )}
         {skill.isPublic && <Chip strong tone="success">{tSkills('public')}</Chip>}
         {bound && <span className="text-xs text-muted">({t('alreadyBound')})</span>}
       </div>

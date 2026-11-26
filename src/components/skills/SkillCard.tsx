@@ -41,7 +41,13 @@ export default function SkillCard({
       <div className="flex-1 min-w-0">
         {/* Title leads; version and visibility trail it as metadata. */}
         <div className="flex items-baseline gap-2 flex-wrap">
-          <h3 className="font-medium text-foreground">{skill.title}</h3>
+          <h3 className="font-medium text-foreground">{skill.title || skill.name}</h3>
+          {/* Several copies of one app share everything but this key. */}
+          {skill.origin?.key && (
+            <Chip tone="muted" title={t('originKey')}>
+              {skill.origin.key}
+            </Chip>
+          )}
           <span className="text-xs text-muted">
             {t('version', { version: skill.version })}
           </span>
