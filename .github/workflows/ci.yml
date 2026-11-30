@@ -18,11 +18,11 @@ jobs:
         with:
           node-version: 26
 
-      # Corepack no longer ships with Node; from npm it reads the pin in
+      # Corepack no longer ships with Node; pinned from npm, it reads the pin in
       # `packageManager` and keeps the workflow free of third-party actions.
       - name: Install pnpm
         run: |
-          npm install -g corepack
+          npm install -g corepack@0.36.0 --ignore-scripts
           corepack enable
 
       - name: Install dependencies

@@ -3,8 +3,8 @@ FROM node:26-alpine AS deps
 WORKDIR /app
 
 COPY package.json pnpm-lock.yaml ./
-# Node 26 no longer ships corepack; from npm it still verifies the `+sha512` pin in `packageManager`.
-RUN npm install -g corepack && corepack enable && pnpm install --frozen-lockfile
+# Node 26 no longer ships corepack; pinned from npm, it still verifies the `+sha512` pin in `packageManager`.
+RUN npm install -g corepack@0.36.0 --ignore-scripts && corepack enable && pnpm install --frozen-lockfile
 
 # Stage 2: Build
 FROM node:26-alpine AS builder
@@ -12,7 +12,7 @@ WORKDIR /app
 
 COPY --from=deps /app/node_modules ./node_modules
 # Before the sources: npm reads the project `.npmrc`, so install the tool while only trusted files exist.
-RUN npm install -g corepack && corepack enable
+RUN npm install -g corepack@0.36.0 --ignore-scripts && corepack enable
 COPY . .
 
 RUN pnpm build
