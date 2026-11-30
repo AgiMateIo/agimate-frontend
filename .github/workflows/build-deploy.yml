@@ -52,9 +52,12 @@ jobs:
         with:
           node-version: 26
 
-      # corepack is no longer bundled with Node — pnpm/action-setup reads the
-      # version from `packageManager` instead.
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # Corepack no longer ships with Node; from npm it reads the pin in
+      # `packageManager` and keeps the workflow free of third-party actions.
+      - name: Install pnpm
+        run: |
+          npm install -g corepack
+          corepack enable
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
