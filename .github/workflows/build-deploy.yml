@@ -46,12 +46,14 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 26
+
+      # corepack is no longer bundled with Node — pnpm/action-setup reads the
+      # version from `packageManager` instead.
+      - uses: pnpm/action-setup@v4
 
       - name: Install dependencies
-        run: |
-          corepack enable
-          pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: Typecheck
         run: pnpm typecheck

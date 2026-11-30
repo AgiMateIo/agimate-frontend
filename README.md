@@ -22,7 +22,7 @@ Built with Next.js 16 (App Router), React 19, TypeScript and Tailwind CSS v4.
 
 ## Requirements
 
-- **Node.js 24+** and **pnpm** (the version is pinned in `packageManager`)
+- **Node.js 26+** and **pnpm** (the version is pinned in `packageManager`)
 - A running **AgiMate API gateway** — this is a client for the backend and does
   not work standalone. See [AgiMateIo/agimate-backend](https://github.com/AgiMateIo/agimate-backend).
 
