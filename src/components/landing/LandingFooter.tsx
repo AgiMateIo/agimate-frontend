@@ -22,6 +22,7 @@ export default function LandingFooter({ githubUrl = ORG_GITHUB_URL }: LandingFoo
   ];
   const internal = [
     { label: t('footer.docs'), href: '/docs' },
+    { label: t('footer.about'), href: '/about' },
     { label: t('footer.terms'), href: '/terms' },
     { label: t('footer.privacy'), href: '/privacy' },
   ];

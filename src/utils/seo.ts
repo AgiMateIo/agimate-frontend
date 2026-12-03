@@ -21,6 +21,9 @@ export const PUBLIC_PAGES = [
     { path: '/desktop-connector', namespace: 'DesktopPage', metaPrefix: 'meta.', priority: 0.8, changeFrequency: 'monthly' },
     { path: '/android-chat', namespace: 'AndroidChatPage', metaPrefix: 'meta.', priority: 0.8, changeFrequency: 'monthly' },
     { path: '/android-connector', namespace: 'AndroidPage', metaPrefix: 'meta.', priority: 0.8, changeFrequency: 'monthly' },
+    // The page behind "About the project" in the footer: what the platform is
+    // and where its public code lives.
+    { path: '/about', namespace: 'AboutPage', metaPrefix: 'meta.', priority: 0.6, changeFrequency: 'monthly' },
     { path: '/privacy', namespace: 'Privacy', metaPrefix: 'meta.', priority: 0.3, changeFrequency: 'yearly' },
     { path: '/terms', namespace: 'Terms', metaPrefix: 'meta.', priority: 0.3, changeFrequency: 'yearly' },
 ] as const satisfies ReadonlyArray<{

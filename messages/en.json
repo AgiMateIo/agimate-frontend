@@ -626,6 +626,7 @@
       "github": "GitHub",
       "telegram": "Telegram",
       "docs": "Documentation",
+      "about": "About the project",
       "terms": "Terms of Use",
       "privacy": "Privacy"
     },
@@ -1677,6 +1678,55 @@
       "apk": "Download APK",
       "github": "GitHub",
       "docs": "Documentation"
+    }
+  },
+  "AboutPage": {
+    "meta": {
+      "title": "About AgiMate — the project and its source code",
+      "description": "AgiMate is an AI agent platform: agents, connectors and tools. The platform's source code is public on GitHub — the core, the web dashboard and the clients.",
+      "ogTitle": "About AgiMate — the project and its source code",
+      "ogDescription": "The core, the dashboard and the clients of the AgiMate platform — public repositories on GitHub."
+    },
+    "hero": {
+      "title": "About",
+      "titleHighlight": "AgiMate",
+      "subtitle": "An AI agent platform: each agent gets its own connectors and tools, every call is checked before it leaves and logged after. The platform's code is public — here is what each repository does."
+    },
+    "repos": {
+      "title": "Source code on GitHub",
+      "subtitle": "Five repositories under one organisation. Issues and pull requests are welcome.",
+      "items": {
+        "backend": {
+          "role": "Platform core",
+          "description": "Per-agent access to connectors and tools, credentials that never reach the model, every call checked before it leaves and logged after.",
+          "stack": "Java · Spring Boot"
+        },
+        "frontend": {
+          "role": "Web dashboard",
+          "description": "Build agents, set what each one is allowed to touch, and watch the logs.",
+          "stack": "TypeScript · Next.js · React"
+        },
+        "androidChat": {
+          "role": "Android chat",
+          "description": "Your agents as a contact list: live conversations, photos and files, push notifications when an agent is done.",
+          "stack": "Kotlin · Jetpack Compose"
+        },
+        "desktopConnector": {
+          "role": "Desktop connector",
+          "description": "Connects a macOS, Windows or Linux machine to your agents as a fixed set of tools and triggers.",
+          "stack": "Python"
+        },
+        "androidConnector": {
+          "role": "Android connector",
+          "description": "Connects an Android phone to your agents as a fixed set of tools and triggers.",
+          "stack": "Kotlin · Jetpack Compose"
+        }
+      }
+    },
+    "org": {
+      "title": "All repositories",
+      "description": "The organisation on GitHub — code, releases and discussions.",
+      "cta": "Open AgiMateIo on GitHub"
     }
   },
   "Register": {
