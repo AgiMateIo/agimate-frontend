@@ -3,13 +3,14 @@
 import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { CheckIcon } from '@heroicons/react/24/solid';
-import { ChevronDownIcon, PencilSquareIcon } from '@heroicons/react/24/outline';
+import { PencilSquareIcon } from '@heroicons/react/24/outline';
 import { AgentPresetResponse } from '@/types';
 import { useAgentPresetsQuery } from '@/queries/agent-presets';
 import { useTaxonomyQuery } from '@/queries/taxonomy';
 import { catalogCategory, presentFacets } from '@/utils/taxonomy';
 import { Button } from '@/components/ui/Button';
-import { FormField, Input, TextArea } from '@/components/ui/FormField';
+import { FormField, Input } from '@/components/ui/FormField';
+import { AutoGrowTextArea } from '@/components/ui/AutoGrowTextArea';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { Alert } from '@/components/ui/Alert';
 import { getErrorMessage } from '@/utils/error';
@@ -85,31 +86,21 @@ export default function StepRole({
     data.presetName ?? (data.name || data.instructions ? SCRATCH : null),
   );
 
-  // The system prompt is the tallest field on the step and, coming from a preset,
-  // is read far more often than edited — it collapses to a two-line preview.
-  // An empty one opens, since a from-scratch agent has nothing to preview.
-  const [instructionsOpen, setInstructionsOpen] = useState(!data.instructions.trim());
-
   // A preset can also arrive from outside (?preset= from the catalog, applied
   // by the wizard once the gallery loads) — the card follows the draft.
   const [seenPreset, setSeenPreset] = useState(data.presetName);
   if (data.presetName !== seenPreset) {
     setSeenPreset(data.presetName);
-    if (data.presetName) {
-      setSelectedCard(data.presetName);
-      setInstructionsOpen(false);
-    }
+    if (data.presetName) setSelectedCard(data.presetName);
   }
 
   const applyPreset = (preset: AgentPresetResponse) => {
     setSelectedCard(preset.name);
-    setInstructionsOpen(false);
     setData(presetPatch(preset));
   };
 
   const applyScratch = () => {
     setSelectedCard(SCRATCH);
-    setInstructionsOpen(true);
     setData({
       presetName: null,
       presetConnectorCodes: [],
@@ -266,12 +257,17 @@ export default function StepRole({
             {/* Says what the field is for rather than how to fill it: an agent
                 in a team is picked for a job by this text alone. */}
             <FormField label={t('descriptionLabel')} hint={t('descriptionHint')}>
-              <TextArea
+              <AutoGrowTextArea
                 value={data.description}
                 onChange={(e) => setData({ description: e.target.value })}
                 placeholder={t('descriptionPlaceholder')}
                 rows={2}
+                minRows={2}
+                maxRows={8}
                 maxLength={500}
+                expandable
+                expandLabel={t('expandField')}
+                collapseLabel={t('collapseField')}
               />
             </FormField>
 
@@ -280,49 +276,21 @@ export default function StepRole({
                 working the day prompts ship, without recreating the agent. */}
             {external && <p className="text-xs text-muted">{t('externalInstructionsNote')}</p>}
 
-            {/* Hand-rolled instead of <FormField>: the label row doubles as the
-                disclosure control (same pattern as the agent key on the last step). */}
-            {!external && (instructionsOpen ? (
-              <div>
-                <button
-                  type="button"
-                  onClick={() => setInstructionsOpen(false)}
-                  aria-expanded
-                  className="mb-2 flex w-full items-center justify-between gap-3 text-left"
-                >
-                  <span className="text-sm font-medium text-foreground">
-                    {t('instructionsLabel')}
-                  </span>
-                  <ChevronDownIcon className="h-4 w-4 shrink-0 rotate-180 text-muted" />
-                </button>
-                <TextArea
+            {!external && (
+              <FormField label={t('instructionsLabel')} hint={t('instructionsHint')}>
+                <AutoGrowTextArea
                   value={data.instructions}
                   onChange={(e) => setData({ instructions: e.target.value })}
                   placeholder={t('instructionsPlaceholder')}
                   rows={8}
+                  minRows={8}
+                  maxRows={20}
+                  expandable
+                  expandLabel={t('expandField')}
+                  collapseLabel={t('collapseField')}
                 />
-                <p className="text-xs text-muted mt-1">{t('instructionsHint')}</p>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setInstructionsOpen(true)}
-                aria-expanded={false}
-                className="block w-full text-left"
-              >
-                <span className="mb-2 flex items-center justify-between gap-3">
-                  <span className="text-sm font-medium text-foreground">
-                    {t('instructionsLabel')}
-                  </span>
-                  <ChevronDownIcon className="h-4 w-4 shrink-0 text-muted" />
-                </span>
-                <span className="block rounded-lg border border-border bg-surface-secondary px-4 py-2.5">
-                  <span className="line-clamp-2 whitespace-pre-line text-sm text-muted">
-                    {data.instructions.trim() || t('instructionsEmpty')}
-                  </span>
-                </span>
-              </button>
-            ))}
+              </FormField>
+            )}
           </div>
         )}
       </div>

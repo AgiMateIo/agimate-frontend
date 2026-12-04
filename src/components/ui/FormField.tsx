@@ -56,12 +56,18 @@ export function Input({ className = '', ...props }: InputProps) {
   );
 }
 
-type TextAreaProps = React.TextareaHTMLAttributes<HTMLTextAreaElement>;
+// WithRef so a caller (AutoGrowTextArea) can measure the element; the ref is
+// spread onto the textarea like any other prop.
+// `frameless` drops the border and radius — the caller draws the frame around
+// the field (the expand bar).
+type TextAreaProps = React.ComponentPropsWithRef<'textarea'> & { frameless?: boolean };
 
-export function TextArea({ className = '', ...props }: TextAreaProps) {
+export function TextArea({ className = '', frameless = false, ...props }: TextAreaProps) {
   return (
     <textarea
-      className={`w-full px-4 py-2.5 bg-surface-secondary border border-border rounded-lg text-foreground resize-none ${className}`}
+      className={`block w-full px-4 py-2.5 bg-surface-secondary text-foreground resize-none ${
+        frameless ? '' : 'border border-border rounded-lg'
+      } ${className}`}
       {...props}
     />
   );
