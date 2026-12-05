@@ -13,7 +13,6 @@ import {
   PencilIcon,
   TrashIcon,
 } from '@heroicons/react/24/outline';
-import apiService from '@/services/api';
 import { LlmProviderResponse } from '@/types';
 import { getErrorMessage } from '@/utils/error';
 import { formatDate } from '@/utils/date';
@@ -30,6 +29,7 @@ import {
   useLlmUsageQuery,
 } from '@/queries/llm-providers';
 import { PROVIDER_TYPE_LABEL_KEY } from './providerTypes';
+import { refreshProviderModels } from './providerScope';
 import { ProviderAvatar } from './ProviderAvatar';
 import { UsageBars } from './UsageBars';
 import ProviderQuotasSection from './ProviderQuotasSection';
@@ -47,7 +47,7 @@ export type ProviderScope = 'personal' | 'platform';
 
 const LIST_HREF: Record<ProviderScope, string> = {
   personal: '/dashboard/llm-providers',
-  platform: '/dashboard/admin/platform-providers',
+  platform: '/dashboard/admin/llm-providers',
 };
 
 // The two scopes render the same detail; only the back link, the post-delete
@@ -63,7 +63,7 @@ export default function ProviderDetail({ id, scope }: { id: string; scope: Provi
   const [{ data: providers }, { data: models }] = useSuspenseQueries({
     queries: [llmProvidersListOptions(), llmProviderModelsOptions(id)],
   });
-  const { setProviders, setProvider, setProviderModels, invalidateUsage } = useLlmProviderCacheActions();
+  const { setProviders, setProvider, setProviderModels, invalidateUsage, invalidateAdminProviders } = useLlmProviderCacheActions();
   const usageQuery = useLlmUsageQuery();
 
   const provider = providers.find((p) => p.id === id);
@@ -110,7 +110,7 @@ export default function ProviderDetail({ id, scope }: { id: string; scope: Provi
     setRefreshing(true);
     setRefreshError(null);
     try {
-      const result = await apiService.refreshLlmProviderModels(provider.id);
+      const result = await refreshProviderModels(provider);
       setProviderModels(provider.id, result.models);
       applyUpdated({ ...provider, modelsRefreshedAt: result.refreshedAt });
     } catch (err) {
@@ -222,7 +222,7 @@ export default function ProviderDetail({ id, scope }: { id: string; scope: Provi
                         <RowAction
                           icon={AdjustmentsHorizontalIcon}
                           label={t('platformPurposesManage')}
-                          onClick={() => router.push('/dashboard/admin/platform-llms')}
+                          onClick={() => router.push('/dashboard/admin/llm-purposes')}
                         />
                       )}
                     />
@@ -369,6 +369,7 @@ export default function ProviderDetail({ id, scope }: { id: string; scope: Provi
           onSuccess={(deletedId) => {
             setProviders(providers.filter((p) => p.id !== deletedId));
             invalidateUsage();
+            invalidateAdminProviders();
             router.push(LIST_HREF[scope]);
           }}
         />

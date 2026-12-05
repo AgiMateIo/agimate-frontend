@@ -22,12 +22,11 @@ import { Chip } from '@/components/ui/Chip';
 import { ConfirmDeleteModal } from '@/components/ui/ConfirmDeleteModal';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { FormField, Select } from '@/components/ui/FormField';
-import { useLlmProviderCacheActions } from '@/queries/llm-providers';
+import { useAdminLlmCacheActions } from '@/queries/admin-llm';
 import { ModelField } from '@/components/llm-providers/ModelField';
+import PurposeQuotasEditor from './llm/PurposeQuotasEditor';
 import {
   MAX_PURPOSE_CHAIN,
-  isTextPurpose,
-  purposeLabelKey,
   purposeRequirement,
   purposeRequirementLabelKey,
 } from '@/components/llm-providers/llmPurpose';
@@ -55,7 +54,7 @@ const sameChain = (a: AgentLlmBindingRequest[], b: AgentLlmBindingRequest[]) =>
 export default function PlatformPurposeCard({ purpose, entries, providers }: PlatformPurposeCardProps) {
   const t = useTranslations('LlmProviders');
   const tc = useTranslations('Common');
-  const { setPlatformPurpose } = useLlmProviderCacheActions();
+  const { setPurposes } = useAdminLlmCacheActions();
 
   const seed = useMemo(() => entries.map(toPair), [entries]);
   const [draft, setDraft] = useState<AgentLlmBindingRequest[]>(seed);
@@ -104,9 +103,9 @@ export default function PlatformPurposeCard({ purpose, entries, providers }: Pla
     setSaving(true);
     setError(null);
     try {
-      const saved = await apiService.updatePlatformLlms(purpose, { bindings: draft });
+      const saved = await apiService.updateAdminLlmPurposes(purpose, { bindings: draft });
       setDraft(saved.map(toPair));
-      setPlatformPurpose(purpose, saved);
+      setPurposes(purpose, saved);
     } catch (err) {
       // 400 names the bad link; 409 means another writer got there first and
       // asks for a retry — show both verbatim.
@@ -128,18 +127,13 @@ export default function PlatformPurposeCard({ purpose, entries, providers }: Pla
   };
 
   return (
-    <section className="border border-border rounded-xl p-4 space-y-3">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
+    <section className="bg-surface border border-border rounded-xl p-5 space-y-4">
+      <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <Chip tone={isTextPurpose(purpose) ? 'default' : 'accent'}>
-              {t(purposeLabelKey[purpose])}
-            </Chip>
-            <span className="text-xs text-muted">
-              {t('platformPurposeCount', { count: draft.length, max: MAX_PURPOSE_CHAIN })}
-            </span>
-          </div>
-          <p className="text-xs text-muted mt-1.5">{t(purposeRequirementLabelKey[purpose])}</p>
+          <p className="text-sm text-foreground">{t(purposeRequirementLabelKey[purpose])}</p>
+          <p className="text-xs text-muted mt-1">
+            {t('platformPurposeCount', { count: draft.length, max: MAX_PURPOSE_CHAIN })}
+          </p>
         </div>
         {dirty && <Chip tone="warning">{t('platformPurposeUnsaved')}</Chip>}
       </div>
@@ -221,6 +215,7 @@ export default function PlatformPurposeCard({ purpose, entries, providers }: Pla
                   pickerKey={addProviderId}
                   requirement={requirement}
                   onError={setError}
+                  scope="admin"
                 />
               </FormField>
             </div>
@@ -269,7 +264,12 @@ export default function PlatformPurposeCard({ purpose, entries, providers }: Pla
           {t('purposesReset')}
         </Button>
         {draft.length > 0 && (
-          <Button variant="danger" onClick={() => setClearing(true)} disabled={saving || clearing}>
+          <Button
+            variant="danger"
+            onClick={() => setClearing(true)}
+            disabled={saving || clearing}
+            className="ml-auto"
+          >
             {t('platformPurposeClear')}
           </Button>
         )}
@@ -280,10 +280,10 @@ export default function PlatformPurposeCard({ purpose, entries, providers }: Pla
           title={t('platformPurposeClear')}
           confirmLabel={t('platformPurposeClear')}
           cancelLabel={tc('cancel')}
-          defaultError={t('platformPurposeSaveFailed')}
+          defaultError={t('platformPurposeClearFailed')}
           onConfirm={async () => {
             try {
-              await apiService.deletePlatformLlms(purpose);
+              await apiService.deleteAdminLlmPurposes(purpose);
             } catch (err) {
               // Already empty (someone else cleared it) — the outcome is what
               // was asked for, so re-read instead of reporting a failure.
@@ -296,12 +296,14 @@ export default function PlatformPurposeCard({ purpose, entries, providers }: Pla
             setDraft([]);
             setClearing(false);
             setError(null);
-            setPlatformPurpose(purpose, []);
+            setPurposes(purpose, []);
           }}
         >
           <Alert variant="warning">{t('platformPurposeClearWarning')}</Alert>
         </ConfirmDeleteModal>
       )}
+
+      <PurposeQuotasEditor purpose={purpose} />
     </section>
   );
 }

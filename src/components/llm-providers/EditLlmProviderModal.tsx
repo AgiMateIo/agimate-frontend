@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import apiService from '@/services/api';
+import { updateProvider } from './providerScope';
 import { LlmProviderResponse, LlmProviderType, UpdateLlmProviderRequest } from '@/types';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
@@ -88,7 +88,7 @@ export default function EditLlmProviderModal({ provider, onClose, onSuccess }: E
       if (JSON.stringify(parsedExtraBody.value) !== JSON.stringify(provider.extraBody ?? null)) {
         body.extraBody = parsedExtraBody.value ?? {};
       }
-      return apiService.updateLlmProvider(provider.id, body);
+      return updateProvider(provider, body);
     });
   };
 

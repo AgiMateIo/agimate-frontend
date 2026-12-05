@@ -3,13 +3,15 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import apiService from '@/services/api';
-import { CreatePlatformLlmProviderRequest, LlmProviderType } from '@/types';
+import { CreatePlatformLlmProviderRequest, LlmProviderCatalogEntry, LlmProviderType } from '@/types';
+import { useAdminLlmProviderCatalogQuery } from '@/queries/admin-llm';
 import { getErrorMessage } from '@/utils/error';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { FormField, Input, Select } from '@/components/ui/FormField';
 import { Alert } from '@/components/ui/Alert';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
+import { LlmProviderCatalogPicker } from './LlmProviderCatalogPicker';
 import {
   DEFAULT_BASE_URL,
   DEFAULT_PROVIDER_TYPE,
@@ -37,6 +39,12 @@ export default function AddPlatformProviderModal({ onClose, onSuccess }: AddPlat
   const [providerType, setProviderType] = useState<LlmProviderType>(DEFAULT_PROVIDER_TYPE);
   const [baseUrl, setBaseUrl] = useState(DEFAULT_BASE_URL[DEFAULT_PROVIDER_TYPE]);
   const [apiKey, setApiKey] = useState('');
+  // null — picking a gateway from the catalog; 'manual' — the user declined it.
+  const [chosen, setChosen] = useState<LlmProviderCatalogEntry | 'manual' | null>(null);
+
+  // An empty or failed catalog still offers the manual form, as before.
+  const catalogQuery = useAdminLlmProviderCatalogQuery();
+  const entries = catalogQuery.data ?? [];
 
   const [creating, setCreating] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -44,6 +52,19 @@ export default function AddPlatformProviderModal({ onClose, onSuccess }: AddPlat
   const [refreshError, setRefreshError] = useState<string | null>(null);
 
   const isCompatible = providerType === 'OPENAI_COMPATIBLE';
+
+  const applyCatalogEntry = (entry: LlmProviderCatalogEntry) => {
+    setProviderType(entry.providerType);
+    setBaseUrl(entry.baseUrl ?? DEFAULT_BASE_URL[entry.providerType]);
+    setName(entry.name);
+    setChosen(entry);
+  };
+
+  const applyManual = () => {
+    setProviderType(DEFAULT_PROVIDER_TYPE);
+    setBaseUrl(DEFAULT_BASE_URL[DEFAULT_PROVIDER_TYPE]);
+    setChosen('manual');
+  };
 
   const handleProviderTypeChange = (next: LlmProviderType) => {
     setProviderType(next);
@@ -70,7 +91,7 @@ export default function AddPlatformProviderModal({ onClose, onSuccess }: AddPlat
         apiKey: apiKey.trim(),
         baseUrl: nextUrl || undefined,
       };
-      const created = await apiService.createPlatformLlmProvider(body);
+      const created = await apiService.createAdminLlmProvider(body);
       createdId = created.id;
     } catch (err) {
       // A duplicate name is a 409 — the backend's message names the clash.
@@ -83,7 +104,7 @@ export default function AddPlatformProviderModal({ onClose, onSuccess }: AddPlat
     // Auto-refresh models — also serves as credential verification.
     setRefreshing(true);
     try {
-      await apiService.refreshLlmProviderModels(createdId);
+      await apiService.refreshAdminLlmProviderModels(createdId);
       onSuccess();
     } catch (err) {
       setRefreshError(getErrorMessage(err, t('refreshFailed')));
@@ -100,6 +121,9 @@ export default function AddPlatformProviderModal({ onClose, onSuccess }: AddPlat
 
   return (
     <Modal isOpen={true} onClose={busy ? () => {} : onClose} title={tu('createPlatformProvider')}>
+      {chosen === null ? (
+        <LlmProviderCatalogPicker entries={entries} onSelect={applyCatalogEntry} onManual={applyManual} />
+      ) : (
       <form onSubmit={handleSubmit} className="space-y-4">
         <Alert variant="info">{tu('platformCreateHint')}</Alert>
 
@@ -186,6 +210,7 @@ export default function AddPlatformProviderModal({ onClose, onSuccess }: AddPlat
           )}
         </div>
       </form>
+      )}
     </Modal>
   );
 }

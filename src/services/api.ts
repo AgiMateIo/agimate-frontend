@@ -5,6 +5,7 @@
 // `import { ApiError } from '@/services/api'` keeps working.
 import { httpClient, ApiError, hasStoredSession } from './httpClient';
 import { adminApi } from './modules/admin';
+import { adminLlmApi } from './modules/adminLlm';
 import { authApi } from './modules/auth';
 import { agentsApi } from './modules/agents';
 import { agentPresetsApi } from './modules/agentPresets';
@@ -29,6 +30,7 @@ import { webchatApi } from './modules/webchat';
 
 const apiService = {
   ...adminApi,
+  ...adminLlmApi,
   ...authApi,
   ...agentsApi,
   ...agentPresetsApi,

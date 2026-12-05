@@ -1,11 +1,10 @@
 import { queryOptions, useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import apiService from '@/services/api';
+import { adminLlmKeys } from './admin-llm';
 import type {
-  AgentLlmPurpose,
   CreateLlmQuotaRequest,
   LlmProviderModelResponse,
   LlmProviderResponse,
-  PlatformLlmEntryResponse,
   UpdateLlmQuotaRequest,
 } from '@/types';
 
@@ -16,8 +15,6 @@ export const llmProviderKeys = {
   quotas: (providerId: string) => [...llmProviderKeys.all, 'quotas', providerId] as const,
   models: (providerId: string) => [...llmProviderKeys.all, 'models', providerId] as const,
   catalog: () => [...llmProviderKeys.all, 'catalog'] as const,
-  // The platform's purpose chains, flat and admin-only.
-  platformPurposes: () => [...llmProviderKeys.all, 'platform-purposes'] as const,
 };
 
 export function llmProviderCatalogOptions() {
@@ -40,15 +37,6 @@ export function llmProviderModelsOptions(providerId: string) {
   return queryOptions({
     queryKey: llmProviderKeys.models(providerId),
     queryFn: () => apiService.getLlmProviderModels(providerId),
-  });
-}
-
-// ADMIN only. One flat list: rows carry their purpose and priority, so the
-// screen groups them by purpose without a second request per purpose.
-export function platformLlmsOptions() {
-  return queryOptions({
-    queryKey: llmProviderKeys.platformPurposes(),
-    queryFn: () => apiService.getPlatformLlms(),
   });
 }
 
@@ -124,15 +112,26 @@ export function useLlmProviderCacheActions() {
   const queryClient = useQueryClient();
   return {
     // The list component performs optimistic per-item updates and hands back
-    // the full next array — write it straight into the cache.
-    setProviders: (providers: LlmProviderResponse[]) =>
-      queryClient.setQueryData(llmProviderKeys.list(), providers),
+    // the full next array — write it straight into the cache. The admin list is
+    // the same rows seen through another endpoint; keep it in step too.
+    setProviders: (providers: LlmProviderResponse[]) => {
+      queryClient.setQueryData(llmProviderKeys.list(), providers);
+      // Mirror known rows into the admin list; never drop rows the shared list
+      // happens not to carry (it can be stale and narrower than the admin one).
+      queryClient.setQueryData<LlmProviderResponse[]>(adminLlmKeys.providers(), (prev) =>
+        prev ? prev.map((p) => providers.find((n) => n.id === p.id) ?? p) : prev
+      );
+    },
     // One row changed (a toggle, an edit): replace it in place, so a page that
     // renders a subset of the list never drops the rows it filtered out.
-    setProvider: (provider: LlmProviderResponse) =>
+    setProvider: (provider: LlmProviderResponse) => {
       queryClient.setQueryData<LlmProviderResponse[]>(llmProviderKeys.list(), (prev) =>
         prev ? prev.map((p) => (p.id === provider.id ? provider : p)) : prev
-      ),
+      );
+      queryClient.setQueryData<LlmProviderResponse[]>(adminLlmKeys.providers(), (prev) =>
+        prev ? prev.map((p) => (p.id === provider.id ? provider : p)) : prev
+      );
+    },
     // Refresh/extra-body responses return full registry rows — write them straight in.
     setProviderModels: (providerId: string, models: LlmProviderModelResponse[]) =>
       queryClient.setQueryData(llmProviderKeys.models(providerId), models),
@@ -147,13 +146,10 @@ export function useLlmProviderCacheActions() {
     // appear at all, so a rename or an enable/disable stales them.
     invalidateUsage: () =>
       queryClient.invalidateQueries({ queryKey: llmProviderKeys.usage() }),
-    // PUT answers with the purpose's whole chain; replace that purpose's rows in
-    // the flat list. Cross-purpose order does not matter — the page groups.
-    setPlatformPurpose: (purpose: AgentLlmPurpose, entries: PlatformLlmEntryResponse[]) =>
-      queryClient.setQueryData<PlatformLlmEntryResponse[]>(
-        llmProviderKeys.platformPurposes(),
-        (prev) => (prev ? [...prev.filter((e) => e.purpose !== purpose), ...entries] : prev),
-      ),
+    // The admin list is its own endpoint; a delete made against the shared list
+    // has to reach it too.
+    invalidateAdminProviders: () =>
+      queryClient.invalidateQueries({ queryKey: adminLlmKeys.providers() }),
     invalidate: () =>
       queryClient.invalidateQueries({ queryKey: llmProviderKeys.all }),
   };

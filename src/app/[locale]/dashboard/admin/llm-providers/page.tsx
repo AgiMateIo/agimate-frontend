@@ -10,6 +10,7 @@ import AdminPlatformProvidersList from '@/components/admin/AdminPlatformProvider
 import AddPlatformProviderModal from '@/components/llm-providers/AddPlatformProviderModal';
 import { useUser } from '@/contexts/UserContext';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
+import { useAdminLlmCacheActions } from '@/queries/admin-llm';
 import { useLlmProviderCacheActions } from '@/queries/llm-providers';
 
 export default function AdminPlatformProvidersPage() {
@@ -19,9 +20,18 @@ export default function AdminPlatformProvidersPage() {
   const tCommon = useTranslations('Common');
   const { user, loading } = useUser();
   const isAdmin = useIsAdmin();
-  const { invalidate } = useLlmProviderCacheActions();
+  const { invalidate } = useAdminLlmCacheActions();
+  // The detail page resolves the provider from the shared list, so a create has
+  // to reach both caches — including a close after a failed model refresh.
+  const { invalidate: invalidateShared } = useLlmProviderCacheActions();
 
   const [showAdd, setShowAdd] = useState(false);
+
+  const closeCreate = () => {
+    invalidate();
+    invalidateShared();
+    setShowAdd(false);
+  };
 
   const header = (
     <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -64,11 +74,8 @@ export default function AdminPlatformProvidersPage() {
 
       {showAdd && (
         <AddPlatformProviderModal
-          onClose={() => setShowAdd(false)}
-          onSuccess={() => {
-            invalidate();
-            setShowAdd(false);
-          }}
+          onClose={closeCreate}
+          onSuccess={closeCreate}
         />
       )}
     </div>

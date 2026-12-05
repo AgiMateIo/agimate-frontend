@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import apiService from '@/services/api';
+import { deleteProvider } from './providerScope';
 import { LlmProviderResponse } from '@/types';
 import { Alert } from '@/components/ui/Alert';
 import { ConfirmDeleteModal } from '@/components/ui/ConfirmDeleteModal';
@@ -22,7 +22,7 @@ export default function DeleteLlmProviderModal({ provider, onClose, onSuccess }:
       confirmLabel={tCommon('delete')}
       cancelLabel={tCommon('cancel')}
       defaultError="Failed to delete provider"
-      onConfirm={() => apiService.deleteLlmProvider(provider.id)}
+      onConfirm={() => deleteProvider(provider)}
       onClose={onClose}
       onSuccess={() => onSuccess(provider.id)}
     >

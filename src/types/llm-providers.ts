@@ -324,3 +324,145 @@ export interface CreateLlmQuotaRequest {
 export interface UpdateLlmQuotaRequest {
   limitTokens: number;
 }
+
+// --- Admin LLM: model prices (ADMIN) ---
+
+// Where a price came from: set in the admin area, reported by the provider, a
+// curated snapshot, configuration fallbacks, or nowhere (value 0).
+export type ModelPriceSource = 'MANUAL' | 'PROVIDER' | 'SEED' | 'FALLBACK' | 'NONE';
+
+// Prices are points (US cents) per million tokens; `callPoints` is per call.
+// `value` is always present — `source: NONE` means nobody set it, not “free”.
+export interface ModelPrice {
+  value: number;
+  source: ModelPriceSource;
+}
+
+// GET /manage/admin/llm/models/ and /providers/{id}/models/
+export interface ModelPriceResponse {
+  id: string;
+  providerId: string;
+  providerName: string;
+  model: string;
+  displayName: string | null;
+  status: LlmProviderModelStatus;
+  inputPointsPerMtok: ModelPrice;
+  outputPointsPerMtok: ModelPrice;
+  cacheReadPointsPerMtok: ModelPrice;
+  cacheWritePointsPerMtok: ModelPrice;
+  callPoints: ModelPrice;
+  manual: boolean;
+  // The registry fields travel with the price row, so the admin picker filters
+  // on capabilities without a second request. Same semantics: provider-verbatim,
+  // null = unknown.
+  contextWindow: number | null;
+  maxOutputTokens: number | null;
+  inputModalities: string[] | null;
+  outputModalities: string[] | null;
+  supportedParameters: string[] | null;
+}
+
+// PUT /providers/{providerId}/models/{rowId} — the whole set is replaced:
+// null inherits, 0 makes the class free. An empty set is a 400, so every key
+// travels on every write.
+export interface UpdateModelPricesRequest {
+  inputPointsPerMtok: number | null;
+  outputPointsPerMtok: number | null;
+  cacheReadPointsPerMtok: number | null;
+  cacheWritePointsPerMtok: number | null;
+  callPoints: number | null;
+}
+
+// --- Admin LLM: purpose quotas (ADMIN) ---
+
+export type LlmPurposeQuotaMetric = 'POINTS' | 'TOKENS';
+
+// Sliding windows. Distinct from the provider quota windows (DAY/MONTH) above.
+export type LlmQuotaWindowKind = 'THREE_HOURS' | 'DAY' | 'WEEK' | 'MONTH';
+
+// GET /manage/admin/llm/purposes/{purpose}/quotas/ — one row per (window, metric).
+export interface PurposeQuotaResponse {
+  id: string;
+  providerId: string | null;
+  resource: string;
+  modelPurpose: AgentLlmPurpose;
+  connectorCode: string | null;
+  toolName: string | null;
+  metric: LlmPurposeQuotaMetric;
+  window: LlmQuotaWindowKind;
+  limitAmount: number;
+}
+
+// Purpose limits are points only; the row is (window, metric) on the wire but a
+// PUT names just the window. Blank or 0 means the window has no limit.
+export interface PurposeQuotaInput {
+  window: LlmQuotaWindowKind;
+  limitAmount: number;
+}
+
+// PUT replaces the whole set: sent rows are created or updated, absent ones are
+// deleted; a duplicate window is a 400 and a limit below 1 is a 400.
+export interface UpdatePurposeQuotasRequest {
+  quotas: PurposeQuotaInput[];
+}
+
+// --- Admin LLM: model fallbacks (ADMIN) ---
+
+// GET /manage/admin/llm/default-models/ — a fallback row for models the provider
+// says nothing about. `manual` rows survive the shipped snapshot; `seeded` ones
+// can be reset to it.
+export interface ModelDefaultResponse {
+  id: string;
+  model: string;
+  displayName: string | null;
+  contextWindow: number | null;
+  maxOutputTokens: number | null;
+  inputModalities: string[] | null;
+  outputModalities: string[] | null;
+  supportedParameters: string[] | null;
+  // null = the price is not set on this row.
+  inputPointsPerMtok: number | null;
+  outputPointsPerMtok: number | null;
+  cacheReadPointsPerMtok: number | null;
+  cacheWritePointsPerMtok: number | null;
+  callPoints: number | null;
+  manual: boolean;
+  seeded: boolean;
+}
+
+export interface CreateModelDefaultRequest {
+  model: string;
+  displayName?: string | null;
+  contextWindow?: number | null;
+  maxOutputTokens?: number | null;
+  inputModalities?: string[] | null;
+  outputModalities?: string[] | null;
+  supportedParameters?: string[] | null;
+  // null = no price recorded for that class.
+  inputPointsPerMtok: number | null;
+  outputPointsPerMtok: number | null;
+  cacheReadPointsPerMtok: number | null;
+  cacheWritePointsPerMtok: number | null;
+  callPoints: number | null;
+}
+
+// PUT /default-models/{rowId} — every field except `model`, which is immutable.
+export type UpdateModelDefaultRequest = Omit<CreateModelDefaultRequest, 'model'>;
+
+// --- Admin LLM: tool tariffs (ADMIN) ---
+
+// BILLABLE — price editable; FREE — not charged; LLM — charged through the model
+// path; null — orphaned row. Only BILLABLE accepts PUT, only non-BILLABLE DELETE.
+export type ToolTariffUsageMode = 'BILLABLE' | 'FREE' | 'LLM' | null;
+
+export interface ToolTariffResponse {
+  connectorCode: string;
+  toolName: string;
+  // null on an orphaned row that no longer resolves to a tool.
+  pointsPerCall: number | null;
+  usageMode: ToolTariffUsageMode;
+}
+
+export interface UpdateToolTariffRequest {
+  pointsPerCall: number;
+}

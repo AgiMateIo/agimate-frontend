@@ -1,12 +1,28 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { CpuChipIcon, RectangleStackIcon, ShieldCheckIcon, SparklesIcon, UsersIcon } from '@heroicons/react/24/outline';
+import {
+  AdjustmentsHorizontalIcon,
+  CircleStackIcon,
+  CpuChipIcon,
+  CurrencyDollarIcon,
+  RectangleStackIcon,
+  ShieldCheckIcon,
+  SparklesIcon,
+  UsersIcon,
+} from '@heroicons/react/24/outline';
 import ContextNav, { type ContextSection } from './ContextNav';
 
 type Section = {
   key: string;
-  labelKey: 'users' | 'presets' | 'platformProviders' | 'platformLlms';
+  labelKey:
+    | 'users'
+    | 'presets'
+    | 'llmProviders'
+    | 'llmModels'
+    | 'llmPurposes'
+    | 'llmDefaults'
+    | 'toolTariffs';
   href: string;
   icon: ContextSection['icon'];
 };
@@ -14,8 +30,11 @@ type Section = {
 const SECTIONS: Section[] = [
   { key: 'users', labelKey: 'users', href: '/dashboard/admin/users', icon: UsersIcon },
   { key: 'presets', labelKey: 'presets', href: '/dashboard/admin/presets', icon: RectangleStackIcon },
-  { key: 'platform-providers', labelKey: 'platformProviders', href: '/dashboard/admin/platform-providers', icon: SparklesIcon },
-  { key: 'platform-llms', labelKey: 'platformLlms', href: '/dashboard/admin/platform-llms', icon: CpuChipIcon },
+  { key: 'llm-providers', labelKey: 'llmProviders', href: '/dashboard/admin/llm-providers', icon: SparklesIcon },
+  { key: 'llm-models', labelKey: 'llmModels', href: '/dashboard/admin/llm-models', icon: CpuChipIcon },
+  { key: 'llm-purposes', labelKey: 'llmPurposes', href: '/dashboard/admin/llm-purposes', icon: AdjustmentsHorizontalIcon },
+  { key: 'llm-defaults', labelKey: 'llmDefaults', href: '/dashboard/admin/llm-defaults', icon: CircleStackIcon },
+  { key: 'tool-tariffs', labelKey: 'toolTariffs', href: '/dashboard/admin/tool-tariffs', icon: CurrencyDollarIcon },
 ];
 
 // Administration has no entity to switch between and nothing to fetch — the same

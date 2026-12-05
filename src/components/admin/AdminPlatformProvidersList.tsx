@@ -2,23 +2,23 @@
 
 import { useTranslations } from 'next-intl';
 import LlmProvidersList from '@/components/llm-providers/LlmProvidersList';
-import { useLlmProviderCacheActions, useLlmProvidersQuery } from '@/queries/llm-providers';
+import { useAdminLlmProvidersQuery } from '@/queries/admin-llm';
+import { useLlmProviderCacheActions } from '@/queries/llm-providers';
 
-// Platform rows arrive to ADMINs only (the backend filters them by role) and the
-// page guards the route before this mounts. The same card as the personal list,
-// pointed at the admin detail route.
+// The admin endpoint answers platform rows only; the page guards the route
+// before this mounts. The same card as the personal list, pointed at the admin
+// detail route. Updates go through the shared cache action: the detail page
+// reads the shared list, so both caches have to move together.
 export default function AdminPlatformProvidersList() {
   const t = useTranslations('LlmProviders');
-  const { data: providers } = useLlmProvidersQuery();
+  const { data: providers } = useAdminLlmProvidersQuery();
   const { setProvider } = useLlmProviderCacheActions();
-
-  const platformProviders = providers.filter((p) => p.platform);
 
   return (
     <LlmProvidersList
-      providers={platformProviders}
+      providers={providers}
       onUpdate={setProvider}
-      hrefBase="/dashboard/admin/platform-providers"
+      hrefBase="/dashboard/admin/llm-providers"
       emptyText={t('platformProvidersEmpty')}
     />
   );

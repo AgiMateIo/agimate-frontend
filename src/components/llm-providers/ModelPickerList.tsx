@@ -82,6 +82,8 @@ interface ModelPickerListProps {
   onChange: (model: string) => void;
   disabled?: boolean;
   requirement?: ModelRequirement;
+  // Optional per-model price line, for the admin picker; null renders nothing.
+  priceOf?: (model: LlmProviderModelResponse) => string | null;
 }
 
 // Inline model picker for modal forms. The current selection lives in a card
@@ -90,7 +92,7 @@ interface ModelPickerListProps {
 // of the remaining models. Models whose capabilities are unknown (null fields)
 // are never hidden by a filter or a requirement — null means unknown, not
 // "can't", so they drop below a divider instead.
-export function ModelPickerList({ models, value, onChange, disabled, requirement }: ModelPickerListProps) {
+export function ModelPickerList({ models, value, onChange, disabled, requirement, priceOf }: ModelPickerListProps) {
   const t = useTranslations('LlmProviders');
 
   const [search, setSearch] = useState('');
@@ -125,6 +127,7 @@ export function ModelPickerList({ models, value, onChange, disabled, requirement
 
   const selectedRow = value ? models.find((m) => m.model === value) : undefined;
   const selectedMissing = !!value && !selectedRow;
+  const selectedPrice = selectedRow ? priceOf?.(selectedRow) ?? null : null;
 
   // The list offers everything except the current selection — that lives in the card.
   const { matched, unknown, unfit } = useMemo(() => {
@@ -165,7 +168,9 @@ export function ModelPickerList({ models, value, onChange, disabled, requirement
 
   const toggleQuick = quick.toggle;
 
-  const renderRow = (m: LlmProviderModelResponse) => (
+  const renderRow = (m: LlmProviderModelResponse) => {
+    const price = priceOf?.(m) ?? null;
+    return (
     <button
       key={m.id}
       type="button"
@@ -180,6 +185,11 @@ export function ModelPickerList({ models, value, onChange, disabled, requirement
           </span>
           <CapabilityIcons model={m} />
         </span>
+        {price && (
+          <span className="block text-xs text-muted mt-0.5" title={t('modelPointsHint')}>
+            {price}
+          </span>
+        )}
         {/* Only under a hard requirement, where these rows are the opt-in
             bucket — flagging every soft miss in the list would be noise. */}
         {requirement?.hard && unfitsRequirement(m) && (
@@ -202,6 +212,7 @@ export function ModelPickerList({ models, value, onChange, disabled, requirement
       )}
     </button>
   );
+  };
 
   return (
     <div className="space-y-2">
@@ -229,6 +240,11 @@ export function ModelPickerList({ models, value, onChange, disabled, requirement
                 </span>
               )}
             </span>
+            {selectedPrice && (
+              <span className="block text-xs text-muted mt-0.5" title={t('modelPointsHint')}>
+                {selectedPrice}
+              </span>
+            )}
             {selectedMissing && (
               <span className="flex items-center gap-1 text-xs text-warning mt-0.5">
                 <ExclamationTriangleIcon className="h-3 w-3 shrink-0" />

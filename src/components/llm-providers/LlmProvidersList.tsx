@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 import { ClockIcon, CpuChipIcon, GlobeAltIcon } from '@heroicons/react/24/outline';
-import apiService from '@/services/api';
+import { updateProvider } from './providerScope';
 import { LlmProviderResponse } from '@/types';
 import { Toggle } from '@/components/ui/Toggle';
 import { Chip } from '@/components/ui/Chip';
@@ -44,7 +44,7 @@ export default function LlmProvidersList({
     const newEnabled = !provider.enabled;
     onUpdate({ ...provider, enabled: newEnabled });
     try {
-      const updated = await apiService.updateLlmProvider(provider.id, { enabled: newEnabled });
+      const updated = await updateProvider(provider, { enabled: newEnabled });
       onUpdate(updated);
       // Only enabled platform providers have usage rows.
       if (provider.platform) invalidateUsage();

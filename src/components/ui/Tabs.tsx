@@ -4,7 +4,7 @@ import { ReactNode } from 'react';
 
 interface Tab {
   id: string;
-  label: string;
+  label: ReactNode;
   content: ReactNode;
 }
 
@@ -12,9 +12,12 @@ interface TabsProps {
   tabs: Tab[];
   activeTab: string;
   onTabChange: (tabId: string) => void;
+  // Keep every panel mounted and hide the inactive ones. Forms inside a tab
+  // keep their drafts when the user looks at another tab.
+  keepMounted?: boolean;
 }
 
-export function Tabs({ tabs, activeTab, onTabChange }: TabsProps) {
+export function Tabs({ tabs, activeTab, onTabChange, keepMounted = false }: TabsProps) {
   return (
     <div className="space-y-4">
       {/* Tab Headers */}
@@ -43,7 +46,13 @@ export function Tabs({ tabs, activeTab, onTabChange }: TabsProps) {
 
       {/* Tab Content */}
       <div>
-        {tabs.find((tab) => tab.id === activeTab)?.content}
+        {keepMounted
+          ? tabs.map((tab) => (
+              <div key={tab.id} hidden={tab.id !== activeTab}>
+                {tab.content}
+              </div>
+            ))
+          : tabs.find((tab) => tab.id === activeTab)?.content}
       </div>
     </div>
   );

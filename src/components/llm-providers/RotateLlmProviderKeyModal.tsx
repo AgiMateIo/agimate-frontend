@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import apiService from '@/services/api';
+import { updateProvider } from './providerScope';
 import { LlmProviderResponse } from '@/types';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
@@ -29,7 +29,7 @@ export default function RotateLlmProviderKeyModal({ provider, onClose, onSuccess
 
   const onSubmit = (e: React.FormEvent) =>
     handleSubmit(e, () =>
-      apiService.updateLlmProvider(provider.id, { apiKey: apiKey.trim() })
+      updateProvider(provider, { apiKey: apiKey.trim() })
     );
 
   return (
