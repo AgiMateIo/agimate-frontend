@@ -4,6 +4,7 @@ import { API } from '@/config/constants';
 import type {
   PagedResponse,
   ConnectorCatalogEntry,
+  ConnectorToolSpec,
   TriggerInfo,
 } from '@/types';
 
@@ -14,6 +15,14 @@ export const connectorsApi = {
   async getConnectorTriggers(code: string): Promise<TriggerInfo[]> {
     return httpClient.get<TriggerInfo[]>(
       `${API.ENDPOINTS.CONTROL_API}/manage/connectors/${encodeURIComponent(code)}/triggers/`
+    );
+  },
+
+  // Static tool catalog of a connector *type*; an empty list is normal for a
+  // dynamic connector (MCP and the like), which discovers tools per connection.
+  async getConnectorTools(code: string): Promise<ConnectorToolSpec[]> {
+    return httpClient.get<ConnectorToolSpec[]>(
+      `${API.ENDPOINTS.CONTROL_API}/manage/connectors/${encodeURIComponent(code)}/tools/`
     );
   },
 

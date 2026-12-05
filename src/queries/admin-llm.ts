@@ -6,6 +6,8 @@ import type {
   ModelPriceResponse,
   PlatformLlmEntryResponse,
   PurposeQuotaResponse,
+  ToolPointsRow,
+  ToolPriceOrigin,
 } from '@/types';
 
 export interface AdminModelsParams {
@@ -30,7 +32,8 @@ export const adminLlmKeys = {
   purposes: () => [...adminLlmKeys.all, 'purposes'] as const,
   quotas: (purpose: AgentLlmPurpose) => [...adminLlmKeys.all, 'quotas', purpose] as const,
   defaultModels: (params: AdminDefaultsParams) => [...adminLlmKeys.all, 'default-models', params] as const,
-  toolTariffs: (connectorCode?: string) => [...adminLlmKeys.all, 'tool-tariffs', connectorCode ?? ''] as const,
+  toolTariffs: (connectorCode?: string) =>
+    [...adminLlmKeys.all, 'tool-tariffs', connectorCode ?? ''] as const,
 };
 
 export function adminLlmProvidersOptions() {
@@ -138,11 +141,25 @@ export function useAdminModelDefaultsQuery(params: AdminDefaultsParams) {
   return useQuery(adminModelDefaultsOptions(params));
 }
 
-export function useAdminToolTariffsQuery(connectorCode?: string) {
-  return useQuery({
+export function adminToolTariffsOptions(connectorCode?: string) {
+  return queryOptions({
     queryKey: adminLlmKeys.toolTariffs(connectorCode),
     queryFn: () => apiService.getAdminToolTariffs({ connectorCode }),
     placeholderData: keepPreviousData,
+  });
+}
+
+// The price table reads every row; the add flow asks per connector to know which
+// tools already have a price.
+export function useAdminToolTariffRowsQuery() {
+  return useQuery(adminToolTariffsOptions());
+}
+
+// Non-suspense: a new connector pick must not suspend the search field away.
+export function useAdminToolTariffsQuery(connectorCode: string | null | undefined) {
+  return useQuery({
+    ...adminToolTariffsOptions(connectorCode ?? undefined),
+    enabled: !!connectorCode,
   });
 }
 
@@ -169,8 +186,27 @@ export function useAdminLlmCacheActions() {
       queryClient.invalidateQueries({ queryKey: [...adminLlmKeys.all, 'provider-models'] }),
     invalidateDefaultModels: () =>
       queryClient.invalidateQueries({ queryKey: [...adminLlmKeys.all, 'default-models'] }),
-    invalidateTariffs: () =>
-      queryClient.invalidateQueries({ queryKey: [...adminLlmKeys.all, 'tool-tariffs'] }),
+    // Patch one tariff row after a save or a removal in place. The per-connector
+    // cache and the all-rows cache are patched explicitly; the latter also needs
+    // the add case, which appends a row it never held.
+    setToolPrice: (
+      connectorCode: string,
+      toolName: string,
+      pointsPerCall: number | null,
+      priceOrigin: ToolPriceOrigin | null,
+    ) => {
+      const row: ToolPointsRow | null =
+        pointsPerCall == null ? null : { connectorCode, toolName, pointsPerCall, priceOrigin };
+      const patch = (prev: ToolPointsRow[] | undefined) => {
+        if (!prev) return prev;
+        const rest = prev.filter(
+          (r) => !(r.connectorCode === connectorCode && r.toolName === toolName)
+        );
+        return row ? [...rest, row] : rest;
+      };
+      queryClient.setQueryData<ToolPointsRow[]>(adminLlmKeys.toolTariffs(connectorCode), patch);
+      queryClient.setQueryData<ToolPointsRow[]>(adminLlmKeys.toolTariffs(), patch);
+    },
     invalidate: () =>
       queryClient.invalidateQueries({ queryKey: adminLlmKeys.all }),
   };

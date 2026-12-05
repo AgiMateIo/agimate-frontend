@@ -1,6 +1,6 @@
 // modules/adminLlm.ts
 // The canonical admin LLM surface: platform providers, model prices, purpose
-// chains and limits, model fallbacks and tool tariffs. Everything under
+// chains and limits, model fallbacks and tool prices. Everything under
 // /manage/admin/** answers 403 to a non-ADMIN caller.
 import { httpClient, buildPagedQuery } from '../httpClient';
 import { API } from '@/config/constants';
@@ -17,12 +17,12 @@ import type {
   PlatformLlmEntryResponse,
   PurposeQuotaResponse,
   RefreshModelsResponse,
-  ToolTariffResponse,
+  ToolPointsRow,
   UpdateLlmProviderRequest,
   UpdateModelDefaultRequest,
   UpdateModelPricesRequest,
   UpdatePurposeQuotasRequest,
-  UpdateToolTariffRequest,
+  UpdateToolPointsRequest,
 } from '@/types';
 
 const BASE = `${API.ENDPOINTS.CONTROL_API}/manage/admin`;
@@ -176,29 +176,33 @@ export const adminLlmApi = {
     return httpClient.delete<void>(`${BASE}/llm/default-models/${rowId}`);
   },
 
-  // --- Tool tariffs ---
+  // --- Tool prices ---
 
-  async getAdminToolTariffs(params?: { connectorCode?: string }): Promise<ToolTariffResponse[]> {
+  // Price rows only; without `connectorCode` the listing also carries orphans —
+  // rows whose tool is no longer in the build.
+  async getAdminToolTariffs(params?: { connectorCode?: string }): Promise<ToolPointsRow[]> {
     const filter = params?.connectorCode
       ? `?connectorCode=${encodeURIComponent(params.connectorCode)}`
       : '';
-    return httpClient.get<ToolTariffResponse[]>(`${BASE}/tool-tariffs/${filter}`);
+    return httpClient.get<ToolPointsRow[]>(`${BASE}/tools/tariffs/${filter}`);
   },
 
+  // Upsert: creates or overwrites the row and marks it MANUAL. 0 is legal (free);
+  // a tool that isn't in the build is a 404, not a new row.
   async updateAdminToolTariff(
     connectorCode: string,
     toolName: string,
-    data: UpdateToolTariffRequest,
-  ): Promise<ToolTariffResponse> {
-    return httpClient.put<ToolTariffResponse>(
-      `${BASE}/tool-tariffs/${encodeURIComponent(connectorCode)}/${encodeURIComponent(toolName)}`,
+    data: UpdateToolPointsRequest,
+  ): Promise<ToolPointsRow> {
+    return httpClient.put<ToolPointsRow>(
+      `${BASE}/tools/tariffs/${encodeURIComponent(connectorCode)}/${encodeURIComponent(toolName)}`,
       data,
     );
   },
 
   async deleteAdminToolTariff(connectorCode: string, toolName: string): Promise<void> {
     return httpClient.delete<void>(
-      `${BASE}/tool-tariffs/${encodeURIComponent(connectorCode)}/${encodeURIComponent(toolName)}`,
+      `${BASE}/tools/tariffs/${encodeURIComponent(connectorCode)}/${encodeURIComponent(toolName)}`,
     );
   },
 };

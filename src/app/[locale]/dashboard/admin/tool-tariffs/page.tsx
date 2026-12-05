@@ -4,11 +4,11 @@ import { useTranslations } from 'next-intl';
 import { Alert } from '@/components/ui/Alert';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { Placeholder } from '@/components/ui/Placeholder';
-import AdminToolTariffs from '@/components/admin/llm/AdminToolTariffs';
+import AdminToolPrices from '@/components/admin/llm/AdminToolPrices';
 import { useUser } from '@/contexts/UserContext';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 
-export default function AdminToolTariffsPage() {
+export default function AdminToolPricesPage() {
   const t = useTranslations('LlmProviders');
   const tAdmin = useTranslations('Admin');
   const tCommon = useTranslations('Common');
@@ -17,8 +17,8 @@ export default function AdminToolTariffsPage() {
 
   const header = (
     <div>
-      <h1 className="text-2xl font-bold text-foreground">{t('adminTariffsTitle')}</h1>
-      <p className="text-muted mt-1">{t('adminTariffsSubtitle')}</p>
+      <h1 className="text-2xl font-bold text-foreground">{t('adminToolPricesTitle')}</h1>
+      <p className="text-muted mt-1">{t('adminToolPricesSubtitle')}</p>
     </div>
   );
 
@@ -39,7 +39,7 @@ export default function AdminToolTariffsPage() {
     <div className="space-y-6">
       {header}
       <ErrorBoundary>
-        <AdminToolTariffs />
+        <AdminToolPrices />
       </ErrorBoundary>
     </div>
   );

@@ -449,20 +449,21 @@ export interface CreateModelDefaultRequest {
 // PUT /default-models/{rowId} — every field except `model`, which is immutable.
 export type UpdateModelDefaultRequest = Omit<CreateModelDefaultRequest, 'model'>;
 
-// --- Admin LLM: tool tariffs (ADMIN) ---
+// --- Admin LLM: tool prices (ADMIN) ---
 
-// BILLABLE — price editable; FREE — not charged; LLM — charged through the model
-// path; null — orphaned row. Only BILLABLE accepts PUT, only non-BILLABLE DELETE.
-export type ToolTariffUsageMode = 'BILLABLE' | 'FREE' | 'LLM' | null;
+// SEED — from the shipped price file; MANUAL — set in the admin. A missing row
+// (null) means free, and an edit always makes the row MANUAL.
+export type ToolPriceOrigin = 'SEED' | 'MANUAL';
 
-export interface ToolTariffResponse {
+// A raw `tool_tariffs` row: the price table's own listing, joined to connector
+// tools by `(connectorCode, toolName)`. A row whose tool left the build is an orphan.
+export interface ToolPointsRow {
   connectorCode: string;
   toolName: string;
-  // null on an orphaned row that no longer resolves to a tool.
   pointsPerCall: number | null;
-  usageMode: ToolTariffUsageMode;
+  priceOrigin: ToolPriceOrigin | null;
 }
 
-export interface UpdateToolTariffRequest {
+export interface UpdateToolPointsRequest {
   pointsPerCall: number;
 }
