@@ -11,9 +11,6 @@ import type {
   LlmProviderModelResponse,
   UpdateModelExtraBodyRequest,
   LlmUsageResponse,
-  LlmQuota,
-  CreateLlmQuotaRequest,
-  UpdateLlmQuotaRequest,
 } from '@/types';
 
 export const llmProvidersApi = {
@@ -63,22 +60,5 @@ export const llmProvidersApi = {
   // report the whole provider's spend; the platform entry reports the caller's spend).
   async getLlmUsage(): Promise<LlmUsageResponse[]> {
     return httpClient.get<LlmUsageResponse[]>(`${API.ENDPOINTS.CONTROL_API}/manage/llm-usage/`);
-  },
-
-  // Quotas — scoped to a provider owned by the caller.
-  async getLlmProviderQuotas(providerId: string): Promise<LlmQuota[]> {
-    return httpClient.get<LlmQuota[]>(`${API.ENDPOINTS.CONTROL_API}/manage/llm-providers/${providerId}/quotas/`);
-  },
-
-  async createLlmProviderQuota(providerId: string, data: CreateLlmQuotaRequest): Promise<LlmQuota> {
-    return httpClient.post<LlmQuota>(`${API.ENDPOINTS.CONTROL_API}/manage/llm-providers/${providerId}/quotas/`, data);
-  },
-
-  async updateLlmProviderQuota(providerId: string, quotaId: string, data: UpdateLlmQuotaRequest): Promise<LlmQuota> {
-    return httpClient.patch<LlmQuota>(`${API.ENDPOINTS.CONTROL_API}/manage/llm-providers/${providerId}/quotas/${quotaId}`, data);
-  },
-
-  async deleteLlmProviderQuota(providerId: string, quotaId: string): Promise<void> {
-    return httpClient.delete<void>(`${API.ENDPOINTS.CONTROL_API}/manage/llm-providers/${providerId}/quotas/${quotaId}`);
   },
 };

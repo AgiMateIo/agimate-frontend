@@ -12,11 +12,11 @@ import { FormField, Input } from '@/components/ui/FormField';
 import { useAdminLlmCacheActions, useAdminPurposeQuotasQuery } from '@/queries/admin-llm';
 
 // Model and tool limits are points only — one row per window, no metric.
-const WINDOWS: LlmQuotaWindowKind[] = ['THREE_HOURS', 'DAY', 'WEEK', 'MONTH'];
+const WINDOWS: LlmQuotaWindowKind[] = ['FIVE_HOURS', 'WEEK'];
 
 type Draft = Record<LlmQuotaWindowKind, string>;
 
-const EMPTY: Draft = { THREE_HOURS: '', DAY: '', WEEK: '', MONTH: '' };
+const EMPTY: Draft = { FIVE_HOURS: '', WEEK: '' };
 
 const toDraft = (quotas: PurposeQuotaResponse[]): Draft => {
   const draft = { ...EMPTY };
@@ -79,7 +79,7 @@ export default function PurposeQuotasEditor({ purpose }: { purpose: AgentLlmPurp
         {dirty && <span className="text-xs text-warning">{t('platformPurposeUnsaved')}</span>}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2">
         {WINDOWS.map((window) => (
           <FormField
             key={window}

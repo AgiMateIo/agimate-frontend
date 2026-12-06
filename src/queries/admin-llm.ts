@@ -1,13 +1,16 @@
-import { keepPreviousData, queryOptions, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import apiService from '@/services/api';
 import type {
   AgentLlmPurpose,
+  CreateUsageQuotaRequest,
   LlmProviderResponse,
   ModelPriceResponse,
   PlatformLlmEntryResponse,
   PurposeQuotaResponse,
   ToolPointsRow,
   ToolPriceOrigin,
+  UpdateUsageQuotaRequest,
+  UsageQuotaResource,
 } from '@/types';
 
 export interface AdminModelsParams {
@@ -23,6 +26,14 @@ export interface AdminDefaultsParams {
   size: number;
 }
 
+export interface AdminUsageQuotasParams {
+  providerId?: string;
+  resource?: UsageQuotaResource;
+  modelPurpose?: AgentLlmPurpose;
+  connectorCode?: string;
+  toolName?: string;
+}
+
 export const adminLlmKeys = {
   all: ['admin-llm'] as const,
   providers: () => [...adminLlmKeys.all, 'providers'] as const,
@@ -31,6 +42,8 @@ export const adminLlmKeys = {
   providerModels: (providerId: string) => [...adminLlmKeys.all, 'provider-models', providerId] as const,
   purposes: () => [...adminLlmKeys.all, 'purposes'] as const,
   quotas: (purpose: AgentLlmPurpose) => [...adminLlmKeys.all, 'quotas', purpose] as const,
+  usageQuotas: (params: AdminUsageQuotasParams) =>
+    [...adminLlmKeys.all, 'usage-quotas', params] as const,
   defaultModels: (params: AdminDefaultsParams) => [...adminLlmKeys.all, 'default-models', params] as const,
   toolTariffs: (connectorCode?: string) =>
     [...adminLlmKeys.all, 'tool-tariffs', connectorCode ?? ''] as const,
@@ -121,6 +134,49 @@ export function useAdminPurposeQuotasQuery(purpose: AgentLlmPurpose) {
   return useSuspenseQuery({
     queryKey: adminLlmKeys.quotas(purpose),
     queryFn: () => apiService.getAdminPurposeQuotas(purpose),
+  });
+}
+
+// Quotas of one platform provider, on the admin provider screen. Non-suspense:
+// the tab renders its own loading and error states.
+export function useAdminProviderQuotasQuery(providerId: string) {
+  return useQuery({
+    queryKey: adminLlmKeys.usageQuotas({ providerId }),
+    queryFn: () => apiService.getAdminUsageQuotas({ providerId }),
+  });
+}
+
+// Every quota mutation invalidates the whole usage-quota family: a create or a
+// delete moves a row between scopes, so the per-scope caches cannot be patched
+// one at a time.
+function useInvalidateUsageQuotas() {
+  const queryClient = useQueryClient();
+  return () =>
+    queryClient.invalidateQueries({ queryKey: [...adminLlmKeys.all, 'usage-quotas'] });
+}
+
+export function useCreateAdminUsageQuotaMutation() {
+  const invalidate = useInvalidateUsageQuotas();
+  return useMutation({
+    mutationFn: (data: CreateUsageQuotaRequest) => apiService.createAdminUsageQuota(data),
+    onSuccess: invalidate,
+  });
+}
+
+export function useUpdateAdminUsageQuotaMutation() {
+  const invalidate = useInvalidateUsageQuotas();
+  return useMutation({
+    mutationFn: ({ quotaId, data }: { quotaId: string; data: UpdateUsageQuotaRequest }) =>
+      apiService.updateAdminUsageQuota(quotaId, data),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteAdminUsageQuotaMutation() {
+  const invalidate = useInvalidateUsageQuotas();
+  return useMutation({
+    mutationFn: (quotaId: string) => apiService.deleteAdminUsageQuota(quotaId),
+    onSuccess: invalidate,
   });
 }
 

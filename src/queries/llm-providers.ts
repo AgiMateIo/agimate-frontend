@@ -1,18 +1,12 @@
-import { queryOptions, useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
 import apiService from '@/services/api';
 import { adminLlmKeys } from './admin-llm';
-import type {
-  CreateLlmQuotaRequest,
-  LlmProviderModelResponse,
-  LlmProviderResponse,
-  UpdateLlmQuotaRequest,
-} from '@/types';
+import type { LlmProviderModelResponse, LlmProviderResponse } from '@/types';
 
 export const llmProviderKeys = {
   all: ['llm-providers'] as const,
   list: () => [...llmProviderKeys.all, 'list'] as const,
   usage: () => [...llmProviderKeys.all, 'usage'] as const,
-  quotas: (providerId: string) => [...llmProviderKeys.all, 'quotas', providerId] as const,
   models: (providerId: string) => [...llmProviderKeys.all, 'models', providerId] as const,
   catalog: () => [...llmProviderKeys.all, 'catalog'] as const,
 };
@@ -64,47 +58,6 @@ export function useLlmUsageQuery() {
   return useQuery({
     queryKey: llmProviderKeys.usage(),
     queryFn: () => apiService.getLlmUsage(),
-  });
-}
-
-export function useLlmProviderQuotasQuery(providerId: string) {
-  return useQuery({
-    queryKey: llmProviderKeys.quotas(providerId),
-    queryFn: () => apiService.getLlmProviderQuotas(providerId),
-  });
-}
-
-export function useCreateLlmQuotaMutation(providerId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (data: CreateLlmQuotaRequest) => apiService.createLlmProviderQuota(providerId, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: llmProviderKeys.quotas(providerId) });
-      queryClient.invalidateQueries({ queryKey: llmProviderKeys.usage() });
-    },
-  });
-}
-
-export function useUpdateLlmQuotaMutation(providerId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ quotaId, data }: { quotaId: string; data: UpdateLlmQuotaRequest }) =>
-      apiService.updateLlmProviderQuota(providerId, quotaId, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: llmProviderKeys.quotas(providerId) });
-      queryClient.invalidateQueries({ queryKey: llmProviderKeys.usage() });
-    },
-  });
-}
-
-export function useDeleteLlmQuotaMutation(providerId: string) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (quotaId: string) => apiService.deleteLlmProviderQuota(providerId, quotaId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: llmProviderKeys.quotas(providerId) });
-      queryClient.invalidateQueries({ queryKey: llmProviderKeys.usage() });
-    },
   });
 }
 

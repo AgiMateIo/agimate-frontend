@@ -2,43 +2,46 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { LlmQuota } from '@/types';
+import { UsageQuotaResponse, UsageQuotaWindow } from '@/types';
 import { getErrorMessage } from '@/utils/error';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { FormField, Input } from '@/components/ui/FormField';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
-import { useUpdateLlmQuotaMutation } from '@/queries/llm-providers';
+import { useUpdateAdminUsageQuotaMutation } from '@/queries/admin-llm';
 
 interface EditQuotaModalProps {
-  providerId: string;
-  quota: LlmQuota;
+  quota: UsageQuotaResponse;
   onClose: () => void;
   onSuccess: () => void;
 }
 
-// Changes only the limit of an existing quota via PATCH — an atomic update with no
-// "unlimited" gap. subjectKind/window are the quota's key and are shown read-only
-// (to move a quota to another subject/window, delete it and add a new one).
-export default function EditQuotaModal({ providerId, quota, onClose, onSuccess }: EditQuotaModalProps) {
+const WINDOW_LABEL = {
+  FIVE_HOURS: 'windowFiveHours',
+  WEEK: 'windowWeek',
+} as const satisfies Record<UsageQuotaWindow, string>;
+
+// Changes only the limit of an existing quota via PATCH. The window and the
+// scope are the quota's key and are shown read-only (delete + recreate to move).
+export default function EditQuotaModal({ quota, onClose, onSuccess }: EditQuotaModalProps) {
   const t = useTranslations('LlmUsage');
   const tc = useTranslations('Common');
 
-  const [limit, setLimit] = useState(String(quota.limitTokens));
+  const [limit, setLimit] = useState(String(quota.limitAmount));
   const [error, setError] = useState<string | null>(null);
 
-  const mutation = useUpdateLlmQuotaMutation(providerId);
+  const mutation = useUpdateAdminUsageQuotaMutation();
 
   const limitValue = Number(limit);
   const valid = Number.isInteger(limitValue) && limitValue >= 1;
-  const unchanged = limitValue === quota.limitTokens;
+  const unchanged = limitValue === quota.limitAmount;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!valid || unchanged) return;
     setError(null);
     try {
-      await mutation.mutateAsync({ quotaId: quota.id, data: { limitTokens: limitValue } });
+      await mutation.mutateAsync({ quotaId: quota.id, data: { limitAmount: limitValue } });
       onSuccess();
     } catch (err) {
       setError(getErrorMessage(err, t('quotaUpdateFailed')));
@@ -50,12 +53,11 @@ export default function EditQuotaModal({ providerId, quota, onClose, onSuccess }
   return (
     <Modal isOpen={true} onClose={busy ? () => {} : onClose} title={t('editQuota')}>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="text-sm text-foreground">
-          <span className="font-medium">{t(`subject_${quota.subjectKind}`)}</span>
-          <span className="text-muted"> · {t(quota.window === 'DAY' ? 'windowDay' : 'windowMonth')}</span>
+        <div className="text-sm text-foreground font-medium">
+          {t(WINDOW_LABEL[quota.window])}
         </div>
 
-        <FormField label={t('limitTokens')} required hint={t('limitTokensHint')}>
+        <FormField label={t('limitPoints')} required hint={t('limitPointsHint')}>
           <Input
             type="number"
             min={1}

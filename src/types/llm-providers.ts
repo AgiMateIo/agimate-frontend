@@ -259,17 +259,27 @@ export interface UpdateAgentLlmRequest {
 
 // --- Token usage & quotas ---
 
-export type LlmUsageWindowKind = 'DAY' | 'MONTH';
+// Two sliding windows, both always ending "now". Points only: a point is a
+// cent, and tokens are informational spend, never a limit.
+export type LlmUsageWindowKind = 'FIVE_HOURS' | 'WEEK';
+
+// One of the provider's quotas covering this window; `remaining` is a decimal.
+// The cap is soft — `points` may exceed it by one call, so never clamp spend.
+export interface LlmUsageQuota {
+  limitAmount: number;
+  remaining: number;
+}
 
 export interface LlmUsageWindow {
   window: LlmUsageWindowKind;
-  // Start of the window in UTC: "yyyy-MM-dd" for DAY, first-of-month for MONTH.
+  // Start of the window in UTC.
   windowStart: string;
-  usedTokens: number;
+  // Points spent in the window (a point is a cent); tokens are informational.
+  points: number;
+  tokens: number;
   requests: number;
-  // null = no quota configured for this window (show usage, no progress bar).
-  limitTokens: number | null;
-  remainingTokens: number | null;
+  // Empty when no quota is set for this window — show usage, no progress bar.
+  quotas: LlmUsageQuota[];
 }
 
 export interface LlmUsageResponse {
@@ -302,27 +312,42 @@ export interface PlatformLlmBindingsRequest {
   bindings: AgentLlmBindingRequest[];
 }
 
-// TOTAL — cap across all agents using this provider.
-// AGENT — per-agent cap. USER — per-user cap (meaningful on platform providers).
-export type LlmQuotaSubjectKind = 'TOTAL' | 'AGENT' | 'USER';
+// --- Admin usage quotas (ADMIN) ---
 
-export interface LlmQuota {
+// A quota covers exactly one scope: a platform provider as a whole, an LLM
+// purpose, or a single tool. BYOK providers carry none.
+export type UsageQuotaResource = 'LLM' | 'TOOL';
+
+export type UsageQuotaWindow = 'FIVE_HOURS' | 'WEEK';
+
+// GET /manage/admin/usage-quota/ — one row per cap; exactly one scope is set.
+export interface UsageQuotaResponse {
   id: string;
-  subjectKind: LlmQuotaSubjectKind;
-  window: LlmUsageWindowKind;
-  limitTokens: number;
+  providerId: string | null;
+  resource: UsageQuotaResource | null;
+  modelPurpose: AgentLlmPurpose | null;
+  connectorCode: string | null;
+  toolName: string | null;
+  window: UsageQuotaWindow;
+  limitAmount: number;
 }
 
-export interface CreateLlmQuotaRequest {
-  subjectKind: LlmQuotaSubjectKind;
-  window: LlmUsageWindowKind;
-  limitTokens: number;
+// POST /manage/admin/usage-quota/ — `providerId` alone, or `resource` with the
+// fields it needs; a mixed or incomplete scope is a 400.
+export interface CreateUsageQuotaRequest {
+  providerId?: string | null;
+  resource?: UsageQuotaResource | null;
+  modelPurpose?: AgentLlmPurpose | null;
+  connectorCode?: string | null;
+  toolName?: string | null;
+  window: UsageQuotaWindow;
+  limitAmount: number;
 }
 
-// Change only the limit of an existing quota — subjectKind/window are the quota's
-// key and cannot change (delete + recreate to move a quota to another subject/window).
-export interface UpdateLlmQuotaRequest {
-  limitTokens: number;
+// PATCH /manage/admin/usage-quota/{quotaId} — only the limit moves; scope and
+// window are the row's identity (delete and recreate to change them).
+export interface UpdateUsageQuotaRequest {
+  limitAmount: number;
 }
 
 // --- Admin LLM: model prices (ADMIN) ---
@@ -375,12 +400,10 @@ export interface UpdateModelPricesRequest {
 
 // --- Admin LLM: purpose quotas (ADMIN) ---
 
-export type LlmPurposeQuotaMetric = 'POINTS' | 'TOKENS';
+// Purpose limits are points only, over the same two sliding windows.
+export type LlmQuotaWindowKind = UsageQuotaWindow;
 
-// Sliding windows. Distinct from the provider quota windows (DAY/MONTH) above.
-export type LlmQuotaWindowKind = 'THREE_HOURS' | 'DAY' | 'WEEK' | 'MONTH';
-
-// GET /manage/admin/llm/purposes/{purpose}/quotas/ — one row per (window, metric).
+// GET /manage/admin/llm/purposes/{purpose}/quotas/ — one row per window.
 export interface PurposeQuotaResponse {
   id: string;
   providerId: string | null;
@@ -388,13 +411,11 @@ export interface PurposeQuotaResponse {
   modelPurpose: AgentLlmPurpose;
   connectorCode: string | null;
   toolName: string | null;
-  metric: LlmPurposeQuotaMetric;
   window: LlmQuotaWindowKind;
   limitAmount: number;
 }
 
-// Purpose limits are points only; the row is (window, metric) on the wire but a
-// PUT names just the window. Blank or 0 means the window has no limit.
+// A PUT names just the window. Blank or 0 means the window has no limit.
 export interface PurposeQuotaInput {
   window: LlmQuotaWindowKind;
   limitAmount: number;

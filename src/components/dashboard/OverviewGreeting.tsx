@@ -16,11 +16,11 @@ export default function OverviewGreeting() {
     '';
 
   // The only activity number the backend actually reports for the whole
-  // workspace: LLM requests in today's window, summed over every provider the
+  // workspace: LLM requests in the short window, summed over every provider the
   // user's agents run on.
-  const requestsToday = usage
+  const requestsRecent = usage
     ? usage.reduce(
-        (sum, u) => sum + (u.windows.find((w) => w.window === 'DAY')?.requests ?? 0),
+        (sum, u) => sum + (u.windows.find((w) => w.window === 'FIVE_HOURS')?.requests ?? 0),
         0,
       )
     : null;
@@ -31,11 +31,11 @@ export default function OverviewGreeting() {
         {name ? t('greeting', { name }) : t('greetingNoName')}
       </h1>
       <p className="mt-1 text-muted">
-        {requestsToday === null
+        {requestsRecent === null
           ? t('subtitle')
-          : requestsToday > 0
-            ? t('requestsToday', { count: requestsToday })
-            : t('quietToday')}
+          : requestsRecent > 0
+            ? t('requestsRecent', { count: requestsRecent })
+            : t('quietRecent')}
       </p>
     </div>
   );

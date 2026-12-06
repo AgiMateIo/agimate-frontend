@@ -2,51 +2,51 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { CreateLlmQuotaRequest, LlmQuotaSubjectKind, LlmUsageWindowKind } from '@/types';
+import { UsageQuotaWindow } from '@/types';
 import { getErrorMessage } from '@/utils/error';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { FormField, Input, Select } from '@/components/ui/FormField';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
-import { useCreateLlmQuotaMutation } from '@/queries/llm-providers';
+import { useCreateAdminUsageQuotaMutation } from '@/queries/admin-llm';
 
 interface AddQuotaModalProps {
   providerId: string;
-  // Platform provider → per-user free-tier caps; user provider → TOTAL / AGENT.
-  isPlatform: boolean;
-  // Subject×window pairs already configured — blocked to pre-empt the backend 409.
-  taken: Set<string>;
+  // Windows already capped — blocked to pre-empt the backend 409.
+  taken: Set<UsageQuotaWindow>;
   onClose: () => void;
   onSuccess: () => void;
 }
 
-const USER_SUBJECTS: LlmQuotaSubjectKind[] = ['TOTAL', 'AGENT'];
-const PLATFORM_SUBJECTS: LlmQuotaSubjectKind[] = ['USER'];
-const WINDOWS: LlmUsageWindowKind[] = ['DAY', 'MONTH'];
+const WINDOWS: UsageQuotaWindow[] = ['FIVE_HOURS', 'WEEK'];
 
-export default function AddQuotaModal({ providerId, isPlatform, taken, onClose, onSuccess }: AddQuotaModalProps) {
+const WINDOW_LABEL = {
+  FIVE_HOURS: 'windowFiveHours',
+  WEEK: 'windowWeek',
+} as const satisfies Record<UsageQuotaWindow, string>;
+
+export default function AddQuotaModal({ providerId, taken, onClose, onSuccess }: AddQuotaModalProps) {
   const t = useTranslations('LlmUsage');
   const tc = useTranslations('Common');
 
-  const subjects = isPlatform ? PLATFORM_SUBJECTS : USER_SUBJECTS;
-  const [subjectKind, setSubjectKind] = useState<LlmQuotaSubjectKind>(subjects[0]);
-  const [window, setWindow] = useState<LlmUsageWindowKind>('DAY');
+  const [window, setWindow] = useState<UsageQuotaWindow>(
+    WINDOWS.find((w) => !taken.has(w)) ?? WINDOWS[0],
+  );
   const [limit, setLimit] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  const mutation = useCreateLlmQuotaMutation(providerId);
+  const mutation = useCreateAdminUsageQuotaMutation();
 
   const limitValue = Number(limit);
-  const duplicate = taken.has(`${subjectKind}:${window}`);
+  const duplicate = taken.has(window);
   const valid = Number.isInteger(limitValue) && limitValue >= 1 && !duplicate;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!valid) return;
     setError(null);
-    const body: CreateLlmQuotaRequest = { subjectKind, window, limitTokens: limitValue };
     try {
-      await mutation.mutateAsync(body);
+      await mutation.mutateAsync({ providerId, window, limitAmount: limitValue });
       onSuccess();
     } catch (err) {
       setError(getErrorMessage(err, t('quotaCreateFailed')));
@@ -58,35 +58,23 @@ export default function AddQuotaModal({ providerId, isPlatform, taken, onClose, 
   return (
     <Modal isOpen={true} onClose={busy ? () => {} : onClose} title={t('addQuota')}>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <FormField label={t('subjectKind')} hint={t(`subject_${subjectKind}_hint`)}>
-          <Select
-            value={subjectKind}
-            onChange={(e) => setSubjectKind(e.target.value as LlmQuotaSubjectKind)}
-            disabled={busy}
-          >
-            {subjects.map((s) => (
-              <option key={s} value={s}>{t(`subject_${s}`)}</option>
-            ))}
-          </Select>
-        </FormField>
-
         <FormField label={t('window')}>
           <Select
             value={window}
-            onChange={(e) => setWindow(e.target.value as LlmUsageWindowKind)}
+            onChange={(e) => setWindow(e.target.value as UsageQuotaWindow)}
             disabled={busy}
           >
             {WINDOWS.map((w) => (
-              <option key={w} value={w}>{t(w === 'DAY' ? 'windowDay' : 'windowMonth')}</option>
+              <option key={w} value={w}>{t(WINDOW_LABEL[w])}</option>
             ))}
           </Select>
         </FormField>
 
         <FormField
-          label={t('limitTokens')}
+          label={t('limitPoints')}
           required
           error={duplicate ? t('quotaExists') : undefined}
-          hint={t('limitTokensHint')}
+          hint={t('limitPointsHint')}
         >
           <Input
             type="number"

@@ -329,11 +329,12 @@ export default function ProviderDetail({ id, scope }: { id: string; scope: Provi
               </section>
             ),
           },
-          {
+          // Quotas are the platform's (admin) business; a BYOK provider has none.
+          ...(provider.platform ? [{
             id: 'quotas',
             label: tu('tabQuotas'),
             content: <ProviderQuotasSection provider={provider} />,
-          },
+          }] : []),
         ]}
       />
 

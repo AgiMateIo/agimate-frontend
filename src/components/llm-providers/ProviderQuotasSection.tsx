@@ -3,11 +3,14 @@
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { PencilIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline';
-import { LlmProviderResponse, LlmQuota } from '@/types';
+import { LlmProviderResponse, UsageQuotaResponse, UsageQuotaWindow } from '@/types';
 import { localeMap } from '@/i18n/routing';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDeleteModal } from '@/components/ui/ConfirmDeleteModal';
-import { useDeleteLlmQuotaMutation, useLlmProviderQuotasQuery } from '@/queries/llm-providers';
+import {
+  useAdminProviderQuotasQuery,
+  useDeleteAdminUsageQuotaMutation,
+} from '@/queries/admin-llm';
 import AddQuotaModal from './AddQuotaModal';
 import EditQuotaModal from './EditQuotaModal';
 
@@ -15,6 +18,15 @@ interface ProviderQuotasSectionProps {
   provider: LlmProviderResponse;
 }
 
+const WINDOWS: UsageQuotaWindow[] = ['FIVE_HOURS', 'WEEK'];
+
+const WINDOW_LABEL = {
+  FIVE_HOURS: 'windowFiveHours',
+  WEEK: 'windowWeek',
+} as const satisfies Record<UsageQuotaWindow, string>;
+
+// Platform provider caps, admin only. A provider holds at most one cap per
+// window; the window and the scope are the row's identity.
 export default function ProviderQuotasSection({ provider }: ProviderQuotasSectionProps) {
   const t = useTranslations('LlmUsage');
   const tc = useTranslations('Common');
@@ -22,14 +34,15 @@ export default function ProviderQuotasSection({ provider }: ProviderQuotasSectio
   const bcp47 = localeMap[locale];
   const fmt = (n: number) => n.toLocaleString(bcp47);
 
-  const { data: quotas, isPending, error } = useLlmProviderQuotasQuery(provider.id);
-  const deleteMutation = useDeleteLlmQuotaMutation(provider.id);
+  const { data: quotas, isPending, error } = useAdminProviderQuotasQuery(provider.id);
+  const deleteMutation = useDeleteAdminUsageQuotaMutation();
 
   const [showAdd, setShowAdd] = useState(false);
-  const [editing, setEditing] = useState<LlmQuota | null>(null);
-  const [deleting, setDeleting] = useState<LlmQuota | null>(null);
+  const [editing, setEditing] = useState<UsageQuotaResponse | null>(null);
+  const [deleting, setDeleting] = useState<UsageQuotaResponse | null>(null);
 
-  const taken = new Set((quotas ?? []).map((q) => `${q.subjectKind}:${q.window}`));
+  const taken = new Set<UsageQuotaWindow>((quotas ?? []).map((q) => q.window));
+  const full = taken.size >= WINDOWS.length;
 
   return (
     <section className="bg-surface rounded-xl border border-border p-5 space-y-4">
@@ -38,7 +51,11 @@ export default function ProviderQuotasSection({ provider }: ProviderQuotasSectio
           <h2 className="text-lg font-semibold text-foreground">{t('quotasTitle')}</h2>
           <p className="text-sm text-muted mt-0.5">{t('quotasSubtitle')}</p>
         </div>
-        <Button onClick={() => setShowAdd(true)} className="flex items-center gap-2 shrink-0">
+        <Button
+          onClick={() => setShowAdd(true)}
+          disabled={full}
+          className="flex items-center gap-2 shrink-0"
+        >
           <PlusIcon className="h-4 w-4" />
           {t('addQuota')}
         </Button>
@@ -55,12 +72,11 @@ export default function ProviderQuotasSection({ provider }: ProviderQuotasSectio
           {quotas.map((q) => (
             <div key={q.id} className="flex items-center justify-between gap-4 py-3">
               <div className="min-w-0">
-                <div className="text-sm text-foreground">
-                  <span className="font-medium">{t(`subject_${q.subjectKind}`)}</span>
-                  <span className="text-muted"> · {t(q.window === 'DAY' ? 'windowDay' : 'windowMonth')}</span>
+                <div className="text-sm text-foreground font-medium">
+                  {t(WINDOW_LABEL[q.window])}
                 </div>
                 <div className="text-xs text-muted font-mono mt-0.5">
-                  {t('limitValue', { limit: fmt(q.limitTokens) })}
+                  {t('limitValue', { limit: fmt(q.limitAmount) })}
                 </div>
               </div>
               <div className="flex items-center gap-1 shrink-0">
@@ -87,7 +103,6 @@ export default function ProviderQuotasSection({ provider }: ProviderQuotasSectio
       {showAdd && (
         <AddQuotaModal
           providerId={provider.id}
-          isPlatform={provider.platform}
           taken={taken}
           onClose={() => setShowAdd(false)}
           onSuccess={() => setShowAdd(false)}
@@ -96,7 +111,6 @@ export default function ProviderQuotasSection({ provider }: ProviderQuotasSectio
 
       {editing && (
         <EditQuotaModal
-          providerId={provider.id}
           quota={editing}
           onClose={() => setEditing(null)}
           onSuccess={() => setEditing(null)}
