@@ -9,16 +9,17 @@ import apiService from '@/services/api';
 import { usePagedLogsQuery } from '@/queries/logs';
 import { adminLlmProvidersOptions } from '@/queries/admin-llm';
 import { usePurposeLabel } from '@/hooks/usePurposeLabel';
-import { Link } from '@/i18n/navigation';
+import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { FormField, Input, Select } from '@/components/ui/FormField';
+import { AdminUserFilter } from '@/components/admin/expenses/AdminUserFilter';
 import { Pagination } from '@/components/ui/Pagination';
 import { Placeholder } from '@/components/ui/Placeholder';
 import { RefreshControls } from '@/components/ui/RefreshControls';
 import { localeMap } from '@/i18n/routing';
 import { parseUtcDate } from '@/utils/date';
 import { formatPoints, toolIdentity } from '@/utils/usage';
-import { shortId } from '@/utils/id';
+import { shortId, UUID_RE } from '@/utils/id';
 import type {
   UsageLogDirection,
   UsageLogPayerFilter,
@@ -63,8 +64,6 @@ const PRICING_CLASS: Record<UsageLogPricingMode, string> = {
 const isKnownPricing = (mode: string): mode is UsageLogPricingMode =>
   Object.prototype.hasOwnProperty.call(PRICING_LABEL_KEY, mode);
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 // `datetime-local` holds local time; the backend reads the parameter as UTC and
 // ignores an offset, so convert here and send the bare UTC moment.
 const toUtcParam = (value: string): string | undefined => {
@@ -108,10 +107,14 @@ export default function AdminUsageLog() {
   const bcp47 = localeMap[locale];
 
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const [payer, setPayer] = useState<UsageLogPayerFilter>('PLATFORM');
-  // The admin users list links here with ?userId=, so a support look-up starts
-  // already scoped to the person being investigated.
-  const [userId, setUserId] = useState(() => searchParams.get('userId') ?? '');
+  // The URL owns the person filter: the users list links in with ?userId=, and
+  // the sidebar drops the query without remounting the page — state seeded once
+  // at mount would stay filtered while the address says otherwise.
+  const linkedUserId = searchParams.get('userId')?.trim() ?? '';
+  const userId = UUID_RE.test(linkedUserId) ? linkedUserId : '';
   const [agentId, setAgentId] = useState('');
   const [period, setPeriod] = useState<PeriodFilter>(() => anchoredPeriod('DAY'));
   const [sort, setSort] = useState<UsageLogSort>('CREATED_AT');
@@ -120,9 +123,8 @@ export default function AdminUsageLog() {
   const fromUtc = toUtcParam(period.from);
   const toUtc = toUtcParam(period.to);
   const rangeInvalid = !!fromUtc && !!toUtc && fromUtc >= toUtc;
-  const userIdInvalid = userId.trim() !== '' && !UUID_RE.test(userId.trim());
   const agentIdInvalid = agentId.trim() !== '' && !UUID_RE.test(agentId.trim());
-  const blocked = rangeInvalid || userIdInvalid || agentIdInvalid;
+  const blocked = rangeInvalid || agentIdInvalid;
 
   const {
     content: rows,
@@ -189,8 +191,19 @@ export default function AdminUsageLog() {
     setPage(0);
   };
   const changePayer = change(payer, setPayer);
-  const changeUserId = change(userId, setUserId);
   const changeAgentId = change(agentId, setAgentId);
+
+  // The picker writes the filter into the query string, so the address always
+  // says what the journal is scoped to.
+  const changeUserId = (id: string) => {
+    if (id === userId) return;
+    const params = new URLSearchParams(searchParams.toString());
+    if (id) params.set('userId', id);
+    else params.delete('userId');
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    setPage(0);
+  };
 
   // Custom keeps the numbers of the preset it replaces, so switching to it is a
   // tweak rather than a blank form.
@@ -271,15 +284,8 @@ export default function AdminUsageLog() {
         {rangeInvalid && <p className="text-xs text-error">{t('periodInvalid')}</p>}
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <FormField
-            label={t('userId')}
-            error={userIdInvalid ? t('uuidInvalid') : undefined}
-          >
-            <Input
-              value={userId}
-              placeholder={t('uuidPlaceholder')}
-              onChange={(e) => changeUserId(e.target.value)}
-            />
+          <FormField label={t('userId')}>
+            <AdminUserFilter value={userId} onChange={changeUserId} />
           </FormField>
           <FormField
             label={t('agentId')}
@@ -338,10 +344,10 @@ export default function AdminUsageLog() {
                         }
                       />
                       <th className="px-4 py-3 text-left text-sm font-medium text-muted">
-                        {t('columnResource')}
+                        {t('columnSubject')}
                       </th>
                       <th className="px-4 py-3 text-left text-sm font-medium text-muted">
-                        {t('columnSubject')}
+                        {t('columnResource')}
                       </th>
                       <SortableTh
                         label={t('columnPoints')}
@@ -350,17 +356,27 @@ export default function AdminUsageLog() {
                         direction={direction}
                         onSort={handleSort}
                         align="right"
+                        title={t('pointsScaleHint')}
                         directionLabel={
                           direction === 'DESC' ? t('directionDesc') : t('directionAsc')
                         }
                       />
                       <SortableTh
-                        label={t('columnTokens')}
+                        label={t('columnTokensIn')}
                         field="INPUT_TOKENS"
                         sort={sort}
                         direction={direction}
                         onSort={handleSort}
-                        title={t('tokensSortHint')}
+                        directionLabel={
+                          direction === 'DESC' ? t('directionDesc') : t('directionAsc')
+                        }
+                      />
+                      <SortableTh
+                        label={t('columnTokensOut')}
+                        field="OUTPUT_TOKENS"
+                        sort={sort}
+                        direction={direction}
+                        onSort={handleSort}
                         directionLabel={
                           direction === 'DESC' ? t('directionDesc') : t('directionAsc')
                         }
@@ -459,6 +475,19 @@ function UsageLogTableRow({
         </div>
       </td>
 
+      <td className="whitespace-nowrap px-4 py-3 align-top">
+        <Link
+          href={`/dashboard/admin/users/${row.userId}`}
+          title={row.userId}
+          className="block font-mono text-xs text-foreground transition-colors hover:text-accent"
+        >
+          {shortId(row.userId)}
+        </Link>
+        <div className="font-mono text-[11px] text-muted" title={row.agentId}>
+          {shortId(row.agentId)}
+        </div>
+      </td>
+
       <td className="px-4 py-3 align-top">
         {/* First line names what the call was for (purpose, or connector + tool);
             the second carries the concrete identity (model, connection). */}
@@ -491,22 +520,9 @@ function UsageLogTableRow({
         )}
       </td>
 
-      <td className="whitespace-nowrap px-4 py-3 align-top">
-        <Link
-          href={`/dashboard/admin/users/${row.userId}`}
-          title={row.userId}
-          className="block font-mono text-xs text-foreground transition-colors hover:text-accent"
-        >
-          {shortId(row.userId)}
-        </Link>
-        <div className="font-mono text-[11px] text-muted" title={row.agentId}>
-          {shortId(row.agentId)}
-        </div>
-      </td>
-
-      <td className="whitespace-nowrap px-4 py-3 text-right align-top tabular-nums">
+      <td className="whitespace-nowrap px-4 py-3 text-right align-top">
         <div className="inline-flex items-center gap-1.5">
-          <span>{points(row.points)}</span>
+          <PointsBar value={row.points} label={points(row.points)} />
           {row.pricingMode && <PricingBadge mode={row.pricingMode} />}
         </div>
         {row.costRub != null && (
@@ -516,17 +532,22 @@ function UsageLogTableRow({
         )}
       </td>
 
+      {/* Two columns: what went in and what came out. The input total sits on
+          top with the cached part under it — cache is read and written on the
+          input side, so the output column carries one number. */}
       <td className="whitespace-nowrap px-4 py-3 align-top">
         {row.resource === 'LLM' ? (
           <>
-            <div className="text-xs tabular-nums" title={t('tokensIoHint')}>
-              {number(row.inputTokens)} / {number(row.outputTokens)}
-            </div>
+            <div className="text-xs tabular-nums">{number(row.inputTokens)}</div>
             {(row.cacheReadTokens ?? 0) > 0 || (row.cacheWriteTokens ?? 0) > 0 ? (
-              <div className="text-[11px] tabular-nums text-muted">
+              <div className="text-[11px] tabular-nums text-muted" title={t('tokensCacheHint')}>
+                {/* A half the provider did not report is left out rather than
+                    drawn as a dash; the column already says this is cache. */}
                 {t('tokensCache')}:{' '}
-                {row.cacheReadTokens == null ? '—' : number(row.cacheReadTokens)} /{' '}
-                {row.cacheWriteTokens == null ? '—' : number(row.cacheWriteTokens)}
+                {[row.cacheReadTokens, row.cacheWriteTokens]
+                  .filter((value): value is number => value != null)
+                  .map(number)
+                  .join(' / ')}
               </div>
             ) : null}
           </>
@@ -534,7 +555,81 @@ function UsageLogTableRow({
           <span className="text-xs text-muted">—</span>
         )}
       </td>
+
+      <td className="whitespace-nowrap px-4 py-3 align-top">
+        {row.resource === 'LLM' ? (
+          <div className="text-xs tabular-nums">{number(row.outputTokens)}</div>
+        ) : (
+          <span className="text-xs text-muted">—</span>
+        )}
+      </td>
     </tr>
+  );
+}
+
+// A charge on a log-like scale quartered at the powers of ten: 0→1, 1→10,
+// 10→100, 100→1000+. Each quarter is linear inside itself, so the many
+// fractional-point charges still show a readable length; 1000 and above fills
+// the bar. Colour is the band, taken from the validated chart palette (green,
+// amber, orange, pink) — a cue only, since the number sits inside the bar.
+const POINT_BANDS = [1, 10, 100, 1000] as const;
+
+const POINT_BAND_COLORS = [
+  'var(--chart-series-6)',
+  'var(--chart-series-4)',
+  'var(--chart-series-2)',
+  'var(--chart-series-5)',
+] as const;
+
+const pointBand = (points: number): number => {
+  if (points < POINT_BANDS[0]) return 0;
+  if (points < POINT_BANDS[1]) return 1;
+  if (points < POINT_BANDS[2]) return 2;
+  return 3;
+};
+
+const pointFraction = (points: number): number => {
+  if (points <= 0) return 0;
+  const band = pointBand(points);
+  const lower = band === 0 ? 0 : POINT_BANDS[band - 1];
+  const within = Math.min((points - lower) / (POINT_BANDS[band] - lower), 1);
+  return (band + within) / POINT_BANDS.length;
+};
+
+// The points column as a meter: length and colour carry the magnitude, the
+// number stays inside for the exact value. Null is a historical row, not zero.
+function PointsBar({ value, label }: { value: number | null; label: string }) {
+  const amount = value != null && value > 0 ? value : null;
+
+  return (
+    <div className="relative h-5 w-28 overflow-hidden rounded-md border border-border bg-surface-secondary">
+      {amount != null && (
+        <div
+          className="absolute inset-y-0 left-0"
+          style={{
+            width: `${pointFraction(amount) * 100}%`,
+            backgroundColor: POINT_BAND_COLORS[pointBand(amount)],
+            opacity: 0.45,
+          }}
+        />
+      )}
+      {/* Quarter ticks keep the log scale visible under the fill. */}
+      {[25, 50, 75].map((left) => (
+        <div
+          key={left}
+          aria-hidden="true"
+          className="absolute inset-y-0 w-px bg-border/70"
+          style={{ left: `${left}%` }}
+        />
+      ))}
+      <div
+        className={`relative flex h-full items-center justify-center px-1 text-[11px] tabular-nums ${
+          amount != null ? 'text-foreground' : 'text-muted'
+        }`}
+      >
+        {label}
+      </div>
+    </div>
   );
 }
 
