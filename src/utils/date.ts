@@ -74,6 +74,21 @@ export function parseUtcDate(dateString: string): Date {
   return new Date(HAS_UTC_OFFSET.test(iso) ? iso : `${iso}Z`);
 }
 
+// `datetime-local` speaks local time in exactly this shape.
+export function toLocalInput(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  return `${day}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+// `datetime-local` holds local time; the backend reads the parameter as UTC and
+// ignores an offset, so convert here and send the bare UTC moment.
+export function toUtcParam(value: string): string | undefined {
+  if (!value) return undefined;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString().slice(0, 19);
+}
+
 // "13:40" when the moment falls on the current UTC day, otherwise "10.12, 13:40".
 export function formatUtcMoment(dateString: string, locale: string): string {
   const date = parseUtcDate(dateString);

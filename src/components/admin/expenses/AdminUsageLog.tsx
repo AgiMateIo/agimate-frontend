@@ -17,9 +17,16 @@ import { Pagination } from '@/components/ui/Pagination';
 import { Placeholder } from '@/components/ui/Placeholder';
 import { RefreshControls } from '@/components/ui/RefreshControls';
 import { localeMap } from '@/i18n/routing';
-import { parseUtcDate } from '@/utils/date';
+import { parseUtcDate, toUtcParam } from '@/utils/date';
 import { formatPoints, toolIdentity } from '@/utils/usage';
 import { shortId, UUID_RE } from '@/utils/id';
+import {
+  PERIOD_PRESET_HOURS,
+  PeriodPicker,
+  anchoredPeriod,
+  usePeriodFilter,
+} from '@/components/admin/expenses/PeriodPicker';
+import type { PeriodPreset, PeriodValue } from '@/components/admin/expenses/PeriodPicker';
 import type {
   UsageLogDirection,
   UsageLogPayerFilter,
@@ -64,38 +71,11 @@ const PRICING_CLASS: Record<UsageLogPricingMode, string> = {
 const isKnownPricing = (mode: string): mode is UsageLogPricingMode =>
   Object.prototype.hasOwnProperty.call(PRICING_LABEL_KEY, mode);
 
-// `datetime-local` holds local time; the backend reads the parameter as UTC and
-// ignores an offset, so convert here and send the bare UTC moment.
-const toUtcParam = (value: string): string | undefined => {
-  if (!value) return undefined;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? undefined : date.toISOString().slice(0, 19);
-};
-
-const PERIOD_PRESET_HOURS = { DAY: 24, MONTH: 30 * 24 } as const;
-
-type PeriodPreset = keyof typeof PERIOD_PRESET_HOURS | 'CUSTOM';
-
-interface PeriodFilter {
-  preset: PeriodPreset;
-  from: string;
-  to: string;
-}
-
-// `datetime-local` speaks local time in exactly this shape.
-const toLocalInput = (date: Date): string => {
-  const pad = (value: number) => String(value).padStart(2, '0');
-  const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-  return `${day}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-};
-
-// A preset anchors its start when picked and leaves the end open, so charges
-// arriving while the page is open still reach the next refresh.
-const anchoredPeriod = (preset: keyof typeof PERIOD_PRESET_HOURS): PeriodFilter => ({
-  preset,
-  from: toLocalInput(new Date(Date.now() - PERIOD_PRESET_HOURS[preset] * 3_600_000)),
-  to: '',
-});
+// The journal's two presets; labels arrive translated, the hours are shared.
+const PERIOD_PRESETS = (day: string, month: string): PeriodPreset[] => [
+  { id: 'DAY', hours: PERIOD_PRESET_HOURS.DAY, label: day },
+  { id: 'MONTH', hours: PERIOD_PRESET_HOURS.MONTH, label: month },
+];
 
 // The journal of raw charges. No aggregates and no name lookup: the endpoint
 // returns ids only, so the screen shows the model/tool text it has and short ids
@@ -116,7 +96,9 @@ export default function AdminUsageLog() {
   const linkedUserId = searchParams.get('userId')?.trim() ?? '';
   const userId = UUID_RE.test(linkedUserId) ? linkedUserId : '';
   const [agentId, setAgentId] = useState('');
-  const [period, setPeriod] = useState<PeriodFilter>(() => anchoredPeriod('DAY'));
+  const { period, update } = usePeriodFilter(
+    anchoredPeriod({ id: 'DAY', hours: PERIOD_PRESET_HOURS.DAY })
+  );
   const [sort, setSort] = useState<UsageLogSort>('CREATED_AT');
   const [direction, setDirection] = useState<UsageLogDirection>('DESC');
 
@@ -205,19 +187,14 @@ export default function AdminUsageLog() {
     setPage(0);
   };
 
-  // Custom keeps the numbers of the preset it replaces, so switching to it is a
-  // tweak rather than a blank form.
-  const choosePreset = (preset: PeriodPreset) => {
-    if (preset === period.preset) return;
-    setPeriod(preset === 'CUSTOM' ? { ...period, preset } : anchoredPeriod(preset));
+  const periodPresets = PERIOD_PRESETS(t('periodDay'), t('periodMonth'));
+
+  // The picker hands over the whole next period; the page reset is the
+  // journal's own rule and stays here.
+  const changePeriod = (next: PeriodValue) => {
+    update(next);
     setPage(0);
   };
-  const setPeriodPart = (part: 'from' | 'to') => (value: string) => {
-    setPeriod((current) => ({ ...current, [part]: value }));
-    setPage(0);
-  };
-  const changeFrom = setPeriodPart('from');
-  const changeTo = setPeriodPart('to');
 
   // A header click sorts by that column; clicking the active one flips the
   // direction. A new column starts descending (largest / newest first).
@@ -234,52 +211,25 @@ export default function AdminUsageLog() {
   return (
     <div className="space-y-4">
       <div className="space-y-3 rounded-xl border border-border bg-surface p-4">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <FormField label={t('payer')}>
-            <Select
-              value={payer}
-              onChange={(e) => changePayer(e.target.value as UsageLogPayerFilter)}
-            >
-              {PAYER_FILTERS.map((value) => (
-                <option key={value} value={value}>
-                  {t(PAYER_LABEL_KEY[value])}
-                </option>
-              ))}
-            </Select>
-          </FormField>
+        <FormField label={t('payer')}>
+          <Select
+            value={payer}
+            onChange={(e) => changePayer(e.target.value as UsageLogPayerFilter)}
+          >
+            {PAYER_FILTERS.map((value) => (
+              <option key={value} value={value}>
+                {t(PAYER_LABEL_KEY[value])}
+              </option>
+            ))}
+          </Select>
+        </FormField>
 
-          <FormField label={t('period')}>
-            <Select
-              value={period.preset}
-              onChange={(e) => choosePreset(e.target.value as PeriodPreset)}
-            >
-              <option value="DAY">{t('periodDay')}</option>
-              <option value="MONTH">{t('periodMonth')}</option>
-              <option value="CUSTOM">{t('periodCustom')}</option>
-            </Select>
-          </FormField>
-        </div>
-
-        {period.preset === 'CUSTOM' && (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <FormField label={t('periodFrom')}>
-              <Input
-                type="datetime-local"
-                step="60"
-                value={period.from}
-                onChange={(e) => changeFrom(e.target.value)}
-              />
-            </FormField>
-            <FormField label={t('periodTo')}>
-              <Input
-                type="datetime-local"
-                step="60"
-                value={period.to}
-                onChange={(e) => changeTo(e.target.value)}
-              />
-            </FormField>
-          </div>
-        )}
+        <PeriodPicker
+          presets={periodPresets}
+          value={period}
+          onChange={changePeriod}
+          customLabel={t('periodCustom')}
+        />
 
         {rangeInvalid && <p className="text-xs text-error">{t('periodInvalid')}</p>}
 
