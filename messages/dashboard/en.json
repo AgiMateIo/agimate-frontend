@@ -1890,6 +1890,8 @@
     "title": "Expenses",
     "subtitle": "Every charge the platform recorded — model calls and paid tool calls.",
     "tabUsage": "Charges journal",
+    "tabPlans": "Plans",
+    "tabPressure": "Pressure",
     "payer": "Payer",
     "payerPlatform": "Platform",
     "payerUser": "Own key",
