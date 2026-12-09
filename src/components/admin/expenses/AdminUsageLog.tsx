@@ -11,14 +11,14 @@ import { adminLlmProvidersOptions } from '@/queries/admin-llm';
 import { usePurposeLabel } from '@/hooks/usePurposeLabel';
 import { Link } from '@/i18n/navigation';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
-import { FilterPill, FilterRow } from '@/components/ui/FilterPill';
-import { FormField, Input } from '@/components/ui/FormField';
+import { FormField, Input, Select } from '@/components/ui/FormField';
 import { Pagination } from '@/components/ui/Pagination';
 import { Placeholder } from '@/components/ui/Placeholder';
 import { RefreshControls } from '@/components/ui/RefreshControls';
 import { localeMap } from '@/i18n/routing';
 import { parseUtcDate } from '@/utils/date';
 import { formatPoints, toolIdentity } from '@/utils/usage';
+import { shortId } from '@/utils/id';
 import type {
   UsageLogDirection,
   UsageLogPayerFilter,
@@ -65,8 +65,6 @@ const isKnownPricing = (mode: string): mode is UsageLogPricingMode =>
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const shortId = (id: string) => id.slice(0, 8);
-
 // `datetime-local` holds local time; the backend reads the parameter as UTC and
 // ignores an offset, so convert here and send the bare UTC moment.
 const toUtcParam = (value: string): string | undefined => {
@@ -74,6 +72,31 @@ const toUtcParam = (value: string): string | undefined => {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? undefined : date.toISOString().slice(0, 19);
 };
+
+const PERIOD_PRESET_HOURS = { DAY: 24, MONTH: 30 * 24 } as const;
+
+type PeriodPreset = keyof typeof PERIOD_PRESET_HOURS | 'CUSTOM';
+
+interface PeriodFilter {
+  preset: PeriodPreset;
+  from: string;
+  to: string;
+}
+
+// `datetime-local` speaks local time in exactly this shape.
+const toLocalInput = (date: Date): string => {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  return `${day}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
+
+// A preset anchors its start when picked and leaves the end open, so charges
+// arriving while the page is open still reach the next refresh.
+const anchoredPeriod = (preset: keyof typeof PERIOD_PRESET_HOURS): PeriodFilter => ({
+  preset,
+  from: toLocalInput(new Date(Date.now() - PERIOD_PRESET_HOURS[preset] * 3_600_000)),
+  to: '',
+});
 
 // The journal of raw charges. No aggregates and no name lookup: the endpoint
 // returns ids only, so the screen shows the model/tool text it has and short ids
@@ -90,13 +113,12 @@ export default function AdminUsageLog() {
   // already scoped to the person being investigated.
   const [userId, setUserId] = useState(() => searchParams.get('userId') ?? '');
   const [agentId, setAgentId] = useState('');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [period, setPeriod] = useState<PeriodFilter>(() => anchoredPeriod('DAY'));
   const [sort, setSort] = useState<UsageLogSort>('CREATED_AT');
   const [direction, setDirection] = useState<UsageLogDirection>('DESC');
 
-  const fromUtc = toUtcParam(from);
-  const toUtc = toUtcParam(to);
+  const fromUtc = toUtcParam(period.from);
+  const toUtc = toUtcParam(period.to);
   const rangeInvalid = !!fromUtc && !!toUtc && fromUtc >= toUtc;
   const userIdInvalid = userId.trim() !== '' && !UUID_RE.test(userId.trim());
   const agentIdInvalid = agentId.trim() !== '' && !UUID_RE.test(agentId.trim());
@@ -141,15 +163,11 @@ export default function AdminUsageLog() {
   const providerName = (id: string | null) =>
     id ? (providers?.find((provider) => provider.id === id)?.name ?? null) : null;
 
-  const hasFilters =
-    payer === 'USER' || userId.trim() !== '' || agentId.trim() !== '' || from !== '' || to !== '';
-  const onlyPayerFilter =
-    payer === 'PLATFORM' && userId.trim() === '' && agentId.trim() === '' && from === '' && to === '';
-  const emptyText = onlyPayerFilter
-    ? t('emptyPlatform')
-    : hasFilters
-      ? t('emptyFiltered')
-      : t('empty');
+  // A platform-only view gets the own-key hint: that spend is never part of the
+  // plan, so an empty journal here does not mean the person spent nothing.
+  const noIdFilters = userId.trim() === '' && agentId.trim() === '';
+  const emptyText =
+    payer === 'PLATFORM' && noIdFilters ? t('emptyPlatform') : t('emptyFiltered');
 
   const rub = new Intl.NumberFormat(bcp47, {
     style: 'currency',
@@ -164,7 +182,7 @@ export default function AdminUsageLog() {
   const points = (value: number | null) => (value == null ? '—' : formatPoints(value, bcp47, 6));
 
   // One page reset for every filter change. Re-selecting the current value is
-  // not a change (a tap on the active pill must not throw the reader to page 1).
+  // not a change, so a stray event must not throw the reader to page 1.
   const change = <T,>(current: T, setter: (value: T) => void) => (value: T) => {
     if (value === current) return;
     setter(value);
@@ -173,8 +191,20 @@ export default function AdminUsageLog() {
   const changePayer = change(payer, setPayer);
   const changeUserId = change(userId, setUserId);
   const changeAgentId = change(agentId, setAgentId);
-  const changeFrom = change(from, setFrom);
-  const changeTo = change(to, setTo);
+
+  // Custom keeps the numbers of the preset it replaces, so switching to it is a
+  // tweak rather than a blank form.
+  const choosePreset = (preset: PeriodPreset) => {
+    if (preset === period.preset) return;
+    setPeriod(preset === 'CUSTOM' ? { ...period, preset } : anchoredPeriod(preset));
+    setPage(0);
+  };
+  const setPeriodPart = (part: 'from' | 'to') => (value: string) => {
+    setPeriod((current) => ({ ...current, [part]: value }));
+    setPage(0);
+  };
+  const changeFrom = setPeriodPart('from');
+  const changeTo = setPeriodPart('to');
 
   // A header click sorts by that column; clicking the active one flips the
   // direction. A new column starts descending (largest / newest first).
@@ -191,31 +221,56 @@ export default function AdminUsageLog() {
   return (
     <div className="space-y-4">
       <div className="space-y-3 rounded-xl border border-border bg-surface p-4">
-        <FilterRow label={t('payer')}>
-          {PAYER_FILTERS.map((value) => (
-            <FilterPill key={value} active={payer === value} onClick={() => changePayer(value)}>
-              {t(PAYER_LABEL_KEY[value])}
-            </FilterPill>
-          ))}
-        </FilterRow>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <FormField label={t('payer')}>
+            <Select
+              value={payer}
+              onChange={(e) => changePayer(e.target.value as UsageLogPayerFilter)}
+            >
+              {PAYER_FILTERS.map((value) => (
+                <option key={value} value={value}>
+                  {t(PAYER_LABEL_KEY[value])}
+                </option>
+              ))}
+            </Select>
+          </FormField>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <FormField label={t('periodFrom')}>
-            <Input
-              type="datetime-local"
-              step="60"
-              value={from}
-              onChange={(e) => changeFrom(e.target.value)}
-            />
+          <FormField label={t('period')}>
+            <Select
+              value={period.preset}
+              onChange={(e) => choosePreset(e.target.value as PeriodPreset)}
+            >
+              <option value="DAY">{t('periodDay')}</option>
+              <option value="MONTH">{t('periodMonth')}</option>
+              <option value="CUSTOM">{t('periodCustom')}</option>
+            </Select>
           </FormField>
-          <FormField label={t('periodTo')}>
-            <Input
-              type="datetime-local"
-              step="60"
-              value={to}
-              onChange={(e) => changeTo(e.target.value)}
-            />
-          </FormField>
+        </div>
+
+        {period.preset === 'CUSTOM' && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <FormField label={t('periodFrom')}>
+              <Input
+                type="datetime-local"
+                step="60"
+                value={period.from}
+                onChange={(e) => changeFrom(e.target.value)}
+              />
+            </FormField>
+            <FormField label={t('periodTo')}>
+              <Input
+                type="datetime-local"
+                step="60"
+                value={period.to}
+                onChange={(e) => changeTo(e.target.value)}
+              />
+            </FormField>
+          </div>
+        )}
+
+        {rangeInvalid && <p className="text-xs text-error">{t('periodInvalid')}</p>}
+
+        <div className="grid gap-3 sm:grid-cols-2">
           <FormField
             label={t('userId')}
             error={userIdInvalid ? t('uuidInvalid') : undefined}
@@ -238,7 +293,6 @@ export default function AdminUsageLog() {
           </FormField>
         </div>
 
-        {rangeInvalid && <p className="text-xs text-error">{t('periodInvalid')}</p>}
         <p className="text-xs text-muted">{t('filtersHint')}</p>
         {payer !== 'PLATFORM' && <p className="text-xs text-muted">{t('payerHint')}</p>}
       </div>
@@ -406,28 +460,34 @@ function UsageLogTableRow({
       </td>
 
       <td className="px-4 py-3 align-top">
-        <div className="text-[11px] uppercase tracking-wide text-muted">
-          {row.resource === 'LLM' ? t('resourceLlm') : t('resourceTool')}
-        </div>
-        {row.resource === 'LLM' ? (
-          <>
-            <div className="font-mono text-foreground" title={row.providerId ?? undefined}>
-              {row.model ?? '—'}
-            </div>
-            {providerName && <div className="text-[11px] text-muted">{providerName}</div>}
-            <div className="text-xs text-muted">{purposeLabel(row.modelPurpose) ?? '—'}</div>
-          </>
-        ) : (
-          <>
-            <div className="font-mono text-foreground">
-              {toolIdentity(row.connectorCode, row.toolName)}
-            </div>
-            {row.connectionId && (
-              <div className="font-mono text-[11px] text-muted" title={row.connectionId}>
-                {shortId(row.connectionId)}
-              </div>
+        {/* First line names what the call was for (purpose, or connector + tool);
+            the second carries the concrete identity (model, connection). */}
+        <div className="flex items-baseline gap-1.5">
+          <span className="text-[11px] uppercase tracking-wide text-muted">
+            {row.resource === 'LLM' ? t('resourceLlm') : t('resourceTool')}
+          </span>
+          <span className="text-xs text-foreground">
+            {row.resource === 'LLM' ? (
+              (purposeLabel(row.modelPurpose) ?? '—')
+            ) : (
+              <span className="font-mono">
+                {toolIdentity(row.connectorCode, row.toolName)}
+              </span>
             )}
-          </>
+          </span>
+        </div>
+
+        {row.resource === 'LLM' ? (
+          <div className="text-[11px] text-muted" title={row.providerId ?? undefined}>
+            <span className="font-mono">{row.model ?? '—'}</span>
+            {providerName && ` · ${providerName}`}
+          </div>
+        ) : (
+          row.connectionId && (
+            <div className="font-mono text-[11px] text-muted" title={row.connectionId}>
+              {shortId(row.connectionId)}
+            </div>
+          )
         )}
       </td>
 
