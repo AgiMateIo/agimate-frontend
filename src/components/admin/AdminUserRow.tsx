@@ -2,12 +2,13 @@
 
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { ChevronRightIcon } from '@heroicons/react/24/outline';
+import { ArrowRightIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { Chip, type ChipTone } from '@/components/ui/Chip';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { Select } from '@/components/ui/FormField';
+import { Link } from '@/i18n/navigation';
 import { localeMap } from '@/i18n/routing';
 import { useUpdateUserRoleMutation } from '@/queries/admin';
 import type { AdminUserResponse, UserRole } from '@/types';
@@ -91,7 +92,13 @@ export default function AdminUserRow({
           </button>
         </td>
         <td className="py-3 px-4 align-top">
-          <div className="text-sm text-foreground break-all">{user.email}</div>
+          <Link
+            href={`/dashboard/admin/users/${user.id}`}
+            onClick={(e) => e.stopPropagation()}
+            className="text-sm text-foreground break-all transition-colors hover:text-accent"
+          >
+            {user.email}
+          </Link>
           {secondaryName && <div className="text-xs text-muted">{secondaryName}</div>}
         </td>
         <td className="py-3 px-4 align-top">
@@ -103,11 +110,22 @@ export default function AdminUserRow({
         >
           {formatDate(user.createdAt, localeMap[locale], DATE_OPTIONS)}
         </td>
+        <td className="py-3 pr-4 align-top">
+          <Link
+            href={`/dashboard/admin/users/${user.id}`}
+            onClick={(e) => e.stopPropagation()}
+            title={t('openUserPage')}
+            aria-label={t('openUserPage')}
+            className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-secondary hover:text-foreground"
+          >
+            <ArrowRightIcon className="h-4 w-4" />
+          </Link>
+        </td>
       </tr>
 
       {expanded && (
         <tr className="border-b border-border last:border-b-0 bg-surface-secondary/30">
-          <td colSpan={4} className="px-4 py-4">
+          <td colSpan={5} className="px-4 py-4">
             <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
               <form onSubmit={submitRole} className="space-y-3">
                 <div className="text-sm font-medium text-foreground">{t('changeRoleTitle')}</div>

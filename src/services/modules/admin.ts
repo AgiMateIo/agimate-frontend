@@ -23,6 +23,13 @@ export const adminApi = {
     );
   },
 
+  // One directory row. 404 for an unknown id.
+  async getAdminUser(id: string): Promise<AdminUserResponse> {
+    return httpClient.get<AdminUserResponse>(
+      `${API.ENDPOINTS.USER_API}/admin/users/${encodeURIComponent(id)}`,
+    );
+  },
+
   // Returns the updated user. 400 when an admin targets their own row — the
   // platform must never be left without an admin. Sending the role a user
   // already has is a success without changes.

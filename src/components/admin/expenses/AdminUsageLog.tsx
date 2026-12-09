@@ -9,6 +9,7 @@ import apiService from '@/services/api';
 import { usePagedLogsQuery } from '@/queries/logs';
 import { adminLlmProvidersOptions } from '@/queries/admin-llm';
 import { usePurposeLabel } from '@/hooks/usePurposeLabel';
+import { Link } from '@/i18n/navigation';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { FilterPill, FilterRow } from '@/components/ui/FilterPill';
 import { FormField, Input } from '@/components/ui/FormField';
@@ -431,9 +432,13 @@ function UsageLogTableRow({
       </td>
 
       <td className="whitespace-nowrap px-4 py-3 align-top">
-        <div className="font-mono text-xs text-foreground" title={row.userId}>
+        <Link
+          href={`/dashboard/admin/users/${row.userId}`}
+          title={row.userId}
+          className="block font-mono text-xs text-foreground transition-colors hover:text-accent"
+        >
           {shortId(row.userId)}
-        </div>
+        </Link>
         <div className="font-mono text-[11px] text-muted" title={row.agentId}>
           {shortId(row.agentId)}
         </div>

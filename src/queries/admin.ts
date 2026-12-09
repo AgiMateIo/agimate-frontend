@@ -1,6 +1,7 @@
 import {
   queryOptions,
   useMutation,
+  useQuery,
   useQueryClient,
   useSuspenseQuery,
 } from '@tanstack/react-query';
@@ -15,6 +16,7 @@ export const adminKeys = {
   users: () => [...adminKeys.all, 'users'] as const,
   userList: (search: string, role: RoleFilter, page: number, size: number) =>
     [...adminKeys.users(), 'list', search, role, page, size] as const,
+  user: (id: string) => [...adminKeys.users(), 'item', id] as const,
 };
 
 export const adminUsersListOptions = (
@@ -41,6 +43,15 @@ export function useAdminUsersQuery(
   size: number,
 ) {
   return useSuspenseQuery(adminUsersListOptions(search, role, page, size));
+}
+
+// Non-suspense: the page header must stay on screen while the row loads, and a
+// failed lookup falls back to the id rather than replacing the page.
+export function useAdminUserQuery(id: string) {
+  return useQuery({
+    queryKey: adminKeys.user(id),
+    queryFn: () => apiService.getAdminUser(id),
+  });
 }
 
 export function useUpdateUserRoleMutation() {

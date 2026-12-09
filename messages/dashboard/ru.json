@@ -1941,6 +1941,9 @@
   "Admin": {
     "usersTitle": "Пользователи",
     "usersSubtitle": "Кто зарегистрировался, с какой ролью и сколько тратит.",
+    "userPageSubtitle": "План, лимиты и расход.",
+    "userTabPlan": "План и расходы",
+    "openUserPage": "Открыть профиль",
     "noAccess": "Раздел доступен только администраторам.",
     "searchPlaceholder": "Поиск по email или имени",
     "filterAllRoles": "Все",

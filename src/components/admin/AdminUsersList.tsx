@@ -57,6 +57,7 @@ export default function AdminUsersList({
               <th className="text-left py-3 px-4 text-sm font-medium text-muted w-40 whitespace-nowrap">
                 {t('columnCreatedAt')}
               </th>
+              <th className="w-10" />
             </tr>
           </thead>
           <tbody>

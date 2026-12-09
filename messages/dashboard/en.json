@@ -1941,6 +1941,9 @@
   "Admin": {
     "usersTitle": "Users",
     "usersSubtitle": "Who signed up, what role they hold and what they spend.",
+    "userPageSubtitle": "Plan, limits and spend.",
+    "userTabPlan": "Plan and spend",
+    "openUserPage": "Open profile",
     "noAccess": "This section is available to administrators only.",
     "searchPlaceholder": "Search by email or display name",
     "filterAllRoles": "All",
