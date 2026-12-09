@@ -6,19 +6,21 @@ import { localeMap } from '@/i18n/routing';
 import type { UsagePlanOverview, UsagePlanWindow, UsageWindowKind } from '@/types';
 import { formatPercent, formatPoints, mergeBreakdown } from '@/utils/usage';
 import { formatUtcMoment } from '@/utils/date';
-import { UsageBreakdown, useBreakdownLabel } from './UsageBreakdown';
+import { UsageShareBar } from './UsageShareBar';
 
 const WINDOW_LABEL_KEY = {
   FIVE_HOURS: 'windowFiveHours',
   WEEK: 'windowWeek',
 } as const satisfies Record<UsageWindowKind, string>;
 
-// The donut's geometry is fixed: a small ring beside the resource list.
+// The donut's geometry is fixed: a small ring beside the window's figures.
 const DONUT_RADIUS = 24;
 const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
 
-// One plan for every surface: the dashboard reads the balance, the admin panel
-// the absolute spend. Windows render in the order the backend serves them.
+// One plan for every surface. The layout is shared; `density: 'full'` only adds
+// the figures an admin needs (absolute spend, resource caps, calls and cap
+// shares), so a change to the card lands on the dashboard and the admin row at
+// once. Windows render in the order the backend serves them.
 export function UsagePlanCard({
   overview,
   density,
@@ -42,28 +44,31 @@ export function UsagePlanCard({
       </div>
 
       <div className="space-y-5">
-        {overview.windows.map((window) =>
-          density === 'compact' ? (
-            <PlanWindowCompact key={window.window} window={window} bcp47={bcp47} />
-          ) : (
-            <PlanWindowFull key={window.window} window={window} bcp47={bcp47} />
-          )
-        )}
+        {overview.windows.map((window) => (
+          <PlanWindow key={window.window} window={window} density={density} bcp47={bcp47} />
+        ))}
       </div>
     </div>
   );
 }
 
-// Dashboard shape: two columns per window — the window's overall limit on the
-// left, what that limit was spent on on the right.
-function PlanWindowCompact({ window, bcp47 }: { window: UsagePlanWindow; bcp47: string }) {
+// Two columns per window: the window's overall limit on the left, what that
+// limit was spent on on the right. The right side is the shared share bar in
+// both densities.
+function PlanWindow({
+  window,
+  density,
+  bcp47,
+}: {
+  window: UsagePlanWindow;
+  density: 'compact' | 'full';
+  bcp47: string;
+}) {
   const t = useTranslations('UsagePlan');
   const rows = mergeBreakdown(window);
-  const label = useBreakdownLabel();
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] sm:gap-6">
-      {/* The window as a whole: how much of its limit is gone and when it resets. */}
       <div className="flex items-start gap-3">
         <LimitDonut percent={window.percentOfLimit} bcp47={bcp47} />
 
@@ -71,120 +76,59 @@ function PlanWindowCompact({ window, bcp47 }: { window: UsagePlanWindow; bcp47: 
           <div className="text-sm font-medium text-foreground">
             {t(WINDOW_LABEL_KEY[window.window])}
           </div>
+
+          {/* Spent only: the donut already carries the share, and pairing it
+              with a remaining figure said the same thing twice. */}
           <div className="text-xs tabular-nums text-muted">
-            {t('remainingOfLimit', {
-              remaining: formatPoints(window.remainingPoints, bcp47),
+            {t('usedOfLimit', {
+              used: formatPoints(window.usedPoints, bcp47),
               limit: formatPoints(window.limitPoints, bcp47),
             })}
           </div>
+
           <div className="text-xs text-muted">
             {window.resetAt === null
               ? t('windowNotStarted')
               : t('resetsAt', { moment: formatUtcMoment(window.resetAt, bcp47) })}
           </div>
+
           {window.percentOfLimit > 100 && (
             <div className="text-xs text-warning">{t('limitExceeded')}</div>
+          )}
+
+          {density === 'full' && window.groups.length > 0 && (
+            <div className="space-y-0.5 pt-1.5">
+              <div className="text-xs text-muted">{t('groupsTitle')}</div>
+              {window.groups.map((group) => (
+                <div
+                  key={group.resource}
+                  className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs"
+                >
+                  <span className="text-muted">
+                    {group.resource === 'LLM' ? t('groupLlm') : t('groupTool')}
+                  </span>
+                  <span className="tabular-nums text-muted">
+                    {t('groupShare', {
+                      points: formatPoints(group.points, bcp47),
+                      cap: formatPoints(group.capPoints, bcp47),
+                      percent: formatPercent(group.percentOfCap, bcp47),
+                    })}
+                  </span>
+                </div>
+              ))}
+            </div>
           )}
         </div>
       </div>
 
-      {/* What the limit went to: one inline line of resource shares. */}
       <div className="min-w-0 border-t border-border/60 pt-3 sm:border-l sm:border-t-0 sm:pl-6 sm:pt-0">
-        <div className="text-xs text-muted">{t('breakdownTitle')}</div>
+        <div className="mb-1.5 text-xs text-muted">{t('breakdownTitle')}</div>
         {rows.length === 0 ? (
           <div className="text-sm text-muted">—</div>
         ) : (
-          <div className="text-sm leading-relaxed text-foreground">
-            {rows.map((row, index) => (
-              <span key={row.key} className="whitespace-nowrap">
-                {label(row)} —{' '}
-                <span className="tabular-nums text-muted">
-                  {formatPercent(row.percentOfSpend, bcp47)}
-                </span>
-                {index < rows.length - 1 && ', '}
-              </span>
-            ))}
-          </div>
+          <UsageShareBar rows={rows} density={density} />
         )}
       </div>
-    </div>
-  );
-}
-
-// Admin shape: the absolute spend, resource caps and the full breakdown with
-// calls and cap shares.
-function PlanWindowFull({ window, bcp47 }: { window: UsagePlanWindow; bcp47: string }) {
-  const t = useTranslations('UsagePlan');
-  const rows = mergeBreakdown(window);
-
-  return (
-    <div className="space-y-1.5">
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="text-sm font-medium text-foreground">
-          {t(WINDOW_LABEL_KEY[window.window])}
-        </span>
-        <span className="text-sm tabular-nums text-muted">
-          {formatPercent(window.percentOfLimit, bcp47)}
-        </span>
-      </div>
-
-      <div className="text-xs tabular-nums text-muted">
-        {t('usedOfLimit', {
-          used: formatPoints(window.usedPoints, bcp47),
-          limit: formatPoints(window.limitPoints, bcp47),
-        })}
-      </div>
-
-      <div className="text-sm tabular-nums text-foreground">
-        {t('remainingOfLimit', {
-          remaining: formatPoints(window.remainingPoints, bcp47),
-          limit: formatPoints(window.limitPoints, bcp47),
-        })}
-      </div>
-
-      <div className="h-2 overflow-hidden rounded-full bg-surface-secondary">
-        <div
-          className={`h-full rounded-full transition-all ${window.percentOfLimit >= 90 ? 'bg-warning' : 'bg-accent'}`}
-          style={{ width: `${Math.min(100, Math.max(0, window.percentOfLimit))}%` }}
-        />
-      </div>
-
-      <div className="text-xs text-muted">
-        {window.resetAt === null
-          ? t('windowNotStarted')
-          : t('resetsAt', { moment: formatUtcMoment(window.resetAt, bcp47) })}
-      </div>
-
-      {window.percentOfLimit > 100 && (
-        <div className="text-xs text-warning">{t('limitExceeded')}</div>
-      )}
-
-      {window.groups.length > 0 && (
-        <div className="space-y-1 pt-2">
-          <div className="text-xs text-muted">{t('groupsTitle')}</div>
-          {window.groups.map((group) => (
-            <div key={group.resource} className="flex items-center justify-between gap-3 text-xs">
-              <span className="text-muted">
-                {group.resource === 'LLM' ? t('groupLlm') : t('groupTool')}
-              </span>
-              <span className="tabular-nums text-muted">
-                {t('groupShare', {
-                  points: formatPoints(group.points, bcp47),
-                  cap: formatPoints(group.capPoints, bcp47),
-                  percent: formatPercent(group.percentOfCap, bcp47),
-                })}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {rows.length > 0 && (
-        <div className="space-y-1.5 pt-2">
-          <div className="text-xs text-muted">{t('breakdownTitle')}</div>
-          <UsageBreakdown rows={rows} />
-        </div>
-      )}
     </div>
   );
 }

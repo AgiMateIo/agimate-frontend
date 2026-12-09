@@ -5,6 +5,39 @@
    the aurora, view-transition tuning — is hand-written and stays here. */
 @import "./tokens.css";
 
+/* Spend-breakdown series: the six categorical slots the plan card's share bar
+   uses. Values are the dataviz reference palette, validated against this app's
+   surfaces (#ffffff light, #1a1715 dark). Dark is the default in this cascade,
+   as with the other tokens. */
+:root {
+  --chart-series-1: #338ced;
+  --chart-series-2: #e76624;
+  --chart-series-3: #00a888;
+  --chart-series-4: #d28e05;
+  --chart-series-5: #e24d8b;
+  --chart-series-6: #0aac23;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --chart-series-1: #257de0;
+    --chart-series-2: #f47230;
+    --chart-series-3: #00b894;
+    --chart-series-4: #f2a600;
+    --chart-series-5: #ee7fac;
+    --chart-series-6: #008a17;
+  }
+}
+
+:root[data-theme="light"] {
+  --chart-series-1: #257de0;
+  --chart-series-2: #f47230;
+  --chart-series-3: #00b894;
+  --chart-series-4: #f2a600;
+  --chart-series-5: #ee7fac;
+  --chart-series-6: #008a17;
+}
+
 /* Tailwind's built-in `dark:` keys off prefers-color-scheme alone, which the
    theme switcher can contradict. Redefined to mirror the token cascade exactly:
    the OS decides unless an explicit choice is stamped on <html>. */
