@@ -26,6 +26,7 @@ import { miscApi } from './modules/misc';
 import { runsApi } from './modules/runs';
 import { sessionsApi } from './modules/sessions';
 import { taxonomyApi } from './modules/taxonomy';
+import { usageLogsApi } from './modules/usageLogs';
 import { usagePlansApi } from './modules/usagePlans';
 import { webchatApi } from './modules/webchat';
 
@@ -33,6 +34,7 @@ const apiService = {
   ...adminApi,
   ...adminLlmApi,
   ...usagePlansApi,
+  ...usageLogsApi,
   ...authApi,
   ...agentsApi,
   ...agentPresetsApi,

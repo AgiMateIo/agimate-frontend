@@ -106,5 +106,7 @@ export function firstPurposeModel(provider: LlmProviderResponse, purpose: AgentL
 // rather than crashing the row. The agent's table iterates `LLM_PURPOSES` and
 // never meets one; lists read off a provider's `purposePriority` can.
 export function isKnownPurpose(purpose: string): purpose is AgentLlmPurpose {
-  return purpose in purposeLabelKey;
+  // hasOwnProperty, not `in`: `constructor` and friends live on the prototype
+  // and would make the label lookup return a function.
+  return Object.prototype.hasOwnProperty.call(purposeLabelKey, purpose);
 }

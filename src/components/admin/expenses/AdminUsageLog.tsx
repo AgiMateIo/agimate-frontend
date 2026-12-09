@@ -1,0 +1,548 @@
+'use client';
+
+import { useState } from 'react';
+import { ArrowDownIcon, ArrowUpIcon, ChevronUpDownIcon } from '@heroicons/react/24/outline';
+import { useSearchParams } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
+import { useLocale, useTranslations } from 'next-intl';
+import apiService from '@/services/api';
+import { usePagedLogsQuery } from '@/queries/logs';
+import { adminLlmProvidersOptions } from '@/queries/admin-llm';
+import { usePurposeLabel } from '@/hooks/usePurposeLabel';
+import { ErrorAlert } from '@/components/ui/ErrorAlert';
+import { FilterPill, FilterRow } from '@/components/ui/FilterPill';
+import { FormField, Input } from '@/components/ui/FormField';
+import { Pagination } from '@/components/ui/Pagination';
+import { Placeholder } from '@/components/ui/Placeholder';
+import { RefreshControls } from '@/components/ui/RefreshControls';
+import { localeMap } from '@/i18n/routing';
+import { parseUtcDate } from '@/utils/date';
+import { formatPoints, toolIdentity } from '@/utils/usage';
+import type {
+  UsageLogDirection,
+  UsageLogPayerFilter,
+  UsageLogPricingMode,
+  UsageLogRow,
+  UsageLogSort,
+} from '@/types';
+
+const PAYER_LABEL_KEY = {
+  PLATFORM: 'payerPlatform',
+  USER: 'payerUser',
+  ALL: 'payerAll',
+} as const satisfies Record<UsageLogPayerFilter, string>;
+
+const PAYER_FILTERS = Object.keys(PAYER_LABEL_KEY) as UsageLogPayerFilter[];
+
+const PRICING_LABEL_KEY = {
+  REPORTED: 'pricingReported',
+  ESTIMATE: 'pricingEstimate',
+  ESTIMATE_FALLBACK: 'pricingFallback',
+  FREE: 'pricingFree',
+} as const satisfies Record<UsageLogPricingMode, string>;
+
+// Same idea as the price-source badge on the model prices page: the mode is a
+// single letter, the full wording lives in its tooltip.
+const PRICING_LETTER: Record<UsageLogPricingMode, string> = {
+  REPORTED: 'R',
+  ESTIMATE: 'E',
+  ESTIMATE_FALLBACK: 'F',
+  FREE: '0',
+};
+
+const PRICING_CLASS: Record<UsageLogPricingMode, string> = {
+  REPORTED: 'bg-accent/10 text-accent',
+  ESTIMATE: 'border border-border text-muted',
+  ESTIMATE_FALLBACK: 'bg-muted/10 text-muted',
+  FREE: 'border border-border text-muted',
+};
+
+// The backend owns the enum; a mode it adds before this map learns it renders
+// its raw code instead of throwing on an undefined message key.
+const isKnownPricing = (mode: string): mode is UsageLogPricingMode =>
+  Object.prototype.hasOwnProperty.call(PRICING_LABEL_KEY, mode);
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const shortId = (id: string) => id.slice(0, 8);
+
+// `datetime-local` holds local time; the backend reads the parameter as UTC and
+// ignores an offset, so convert here and send the bare UTC moment.
+const toUtcParam = (value: string): string | undefined => {
+  if (!value) return undefined;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date.toISOString().slice(0, 19);
+};
+
+// The journal of raw charges. No aggregates and no name lookup: the endpoint
+// returns ids only, so the screen shows the model/tool text it has and short ids
+// for the rest. Filters are exact (UUIDs), and the period is a half-open range.
+export default function AdminUsageLog() {
+  const t = useTranslations('Expenses');
+  const purposeLabel = usePurposeLabel();
+  const locale = useLocale();
+  const bcp47 = localeMap[locale];
+
+  const searchParams = useSearchParams();
+  const [payer, setPayer] = useState<UsageLogPayerFilter>('PLATFORM');
+  // The admin users list links here with ?userId=, so a support look-up starts
+  // already scoped to the person being investigated.
+  const [userId, setUserId] = useState(() => searchParams.get('userId') ?? '');
+  const [agentId, setAgentId] = useState('');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [sort, setSort] = useState<UsageLogSort>('CREATED_AT');
+  const [direction, setDirection] = useState<UsageLogDirection>('DESC');
+
+  const fromUtc = toUtcParam(from);
+  const toUtc = toUtcParam(to);
+  const rangeInvalid = !!fromUtc && !!toUtc && fromUtc >= toUtc;
+  const userIdInvalid = userId.trim() !== '' && !UUID_RE.test(userId.trim());
+  const agentIdInvalid = agentId.trim() !== '' && !UUID_RE.test(agentId.trim());
+  const blocked = rangeInvalid || userIdInvalid || agentIdInvalid;
+
+  const {
+    content: rows,
+    totalElements,
+    totalPages,
+    loading,
+    error,
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    refreshInterval,
+    setRefreshInterval,
+    refresh,
+  } = usePagedLogsQuery(
+    'admin-usage-log',
+    [payer, userId.trim(), agentId.trim(), fromUtc ?? '', toUtc ?? '', sort, direction],
+    ({ page, size }) =>
+      apiService.getAdminUsageLog({
+        payer,
+        userId: userId.trim() || undefined,
+        agentId: agentId.trim() || undefined,
+        from: fromUtc,
+        to: toUtc,
+        sort,
+        direction,
+        page,
+        size,
+      }),
+    // A malformed period or id is a form error, not a request to make. The
+    // disabled query keeps the last page on screen while the field is edited.
+    { defaultError: t('loadFailed'), enabled: !blocked }
+  );
+
+  // Platform provider names live in the admin catalog; a BYOK row's provider is
+  // not addressable from here and stays an id.
+  const { data: providers } = useQuery(adminLlmProvidersOptions());
+  const providerName = (id: string | null) =>
+    id ? (providers?.find((provider) => provider.id === id)?.name ?? null) : null;
+
+  const hasFilters =
+    payer === 'USER' || userId.trim() !== '' || agentId.trim() !== '' || from !== '' || to !== '';
+  const onlyPayerFilter =
+    payer === 'PLATFORM' && userId.trim() === '' && agentId.trim() === '' && from === '' && to === '';
+  const emptyText = onlyPayerFilter
+    ? t('emptyPlatform')
+    : hasFilters
+      ? t('emptyFiltered')
+      : t('empty');
+
+  const rub = new Intl.NumberFormat(bcp47, {
+    style: 'currency',
+    currency: 'RUB',
+    // A reported cost can be a fraction of a kopeck; two digits would show a
+    // real charge as 0,00 ₽.
+    maximumFractionDigits: 4,
+  });
+  const number = (value: number) => value.toLocaleString(bcp47);
+  // A single charge can be a fraction of a point; plan aggregates round to two
+  // decimals, the journal keeps the recorded precision.
+  const points = (value: number | null) => (value == null ? '—' : formatPoints(value, bcp47, 6));
+
+  // One page reset for every filter change. Re-selecting the current value is
+  // not a change (a tap on the active pill must not throw the reader to page 1).
+  const change = <T,>(current: T, setter: (value: T) => void) => (value: T) => {
+    if (value === current) return;
+    setter(value);
+    setPage(0);
+  };
+  const changePayer = change(payer, setPayer);
+  const changeUserId = change(userId, setUserId);
+  const changeAgentId = change(agentId, setAgentId);
+  const changeFrom = change(from, setFrom);
+  const changeTo = change(to, setTo);
+
+  // A header click sorts by that column; clicking the active one flips the
+  // direction. A new column starts descending (largest / newest first).
+  const handleSort = (field: UsageLogSort) => {
+    if (field === sort) {
+      setDirection(direction === 'DESC' ? 'ASC' : 'DESC');
+    } else {
+      setSort(field);
+      setDirection('DESC');
+    }
+    setPage(0);
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="space-y-3 rounded-xl border border-border bg-surface p-4">
+        <FilterRow label={t('payer')}>
+          {PAYER_FILTERS.map((value) => (
+            <FilterPill key={value} active={payer === value} onClick={() => changePayer(value)}>
+              {t(PAYER_LABEL_KEY[value])}
+            </FilterPill>
+          ))}
+        </FilterRow>
+
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <FormField label={t('periodFrom')}>
+            <Input
+              type="datetime-local"
+              step="60"
+              value={from}
+              onChange={(e) => changeFrom(e.target.value)}
+            />
+          </FormField>
+          <FormField label={t('periodTo')}>
+            <Input
+              type="datetime-local"
+              step="60"
+              value={to}
+              onChange={(e) => changeTo(e.target.value)}
+            />
+          </FormField>
+          <FormField
+            label={t('userId')}
+            error={userIdInvalid ? t('uuidInvalid') : undefined}
+          >
+            <Input
+              value={userId}
+              placeholder={t('uuidPlaceholder')}
+              onChange={(e) => changeUserId(e.target.value)}
+            />
+          </FormField>
+          <FormField
+            label={t('agentId')}
+            error={agentIdInvalid ? t('uuidInvalid') : undefined}
+          >
+            <Input
+              value={agentId}
+              placeholder={t('uuidPlaceholder')}
+              onChange={(e) => changeAgentId(e.target.value)}
+            />
+          </FormField>
+        </div>
+
+        {rangeInvalid && <p className="text-xs text-error">{t('periodInvalid')}</p>}
+        <p className="text-xs text-muted">{t('filtersHint')}</p>
+        {payer !== 'PLATFORM' && <p className="text-xs text-muted">{t('payerHint')}</p>}
+      </div>
+
+      {/* Refresh belongs to the table; the sort lives in its column headers. */}
+      <div className="flex flex-wrap items-center gap-3">
+        {rows.length > 0 && (
+          <div className="text-sm text-muted">{t('recordsTotal', { count: totalElements })}</div>
+        )}
+        <div className="ml-auto">
+          <RefreshControls
+            value={refreshInterval}
+            onChange={setRefreshInterval}
+            onRefresh={() => {
+              if (!blocked) refresh();
+            }}
+          />
+        </div>
+      </div>
+
+      {error ? (
+        <ErrorAlert>{error}</ErrorAlert>
+      ) : blocked && rows.length === 0 ? null : loading ? (
+        <Placeholder>{t('loading')}</Placeholder>
+      ) : (
+        <>
+          {rows.length === 0 ? (
+            <Placeholder>{emptyText}</Placeholder>
+          ) : (
+            <>
+              <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-border">
+                      <SortableTh
+                        label={t('columnTime')}
+                        field="CREATED_AT"
+                        sort={sort}
+                        direction={direction}
+                        onSort={handleSort}
+                        directionLabel={
+                          direction === 'DESC' ? t('directionDesc') : t('directionAsc')
+                        }
+                      />
+                      <th className="px-4 py-3 text-left text-sm font-medium text-muted">
+                        {t('columnResource')}
+                      </th>
+                      <th className="px-4 py-3 text-left text-sm font-medium text-muted">
+                        {t('columnSubject')}
+                      </th>
+                      <SortableTh
+                        label={t('columnPoints')}
+                        field="POINTS"
+                        sort={sort}
+                        direction={direction}
+                        onSort={handleSort}
+                        align="right"
+                        directionLabel={
+                          direction === 'DESC' ? t('directionDesc') : t('directionAsc')
+                        }
+                      />
+                      <SortableTh
+                        label={t('columnTokens')}
+                        field="INPUT_TOKENS"
+                        sort={sort}
+                        direction={direction}
+                        onSort={handleSort}
+                        title={t('tokensSortHint')}
+                        directionLabel={
+                          direction === 'DESC' ? t('directionDesc') : t('directionAsc')
+                        }
+                      />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {rows.map((row) => (
+                      <UsageLogTableRow
+                        key={row.id}
+                        row={row}
+                        bcp47={bcp47}
+                        number={number}
+                        rub={rub}
+                        points={points}
+                        purposeLabel={purposeLabel}
+                        providerName={providerName(row.providerId)}
+                      />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+
+          {/* Kept even when this page is empty: with `keepPreviousData` a stale
+              totalPages can send the reader to an empty page, and the control is
+              the only way back. */}
+          {totalPages > 0 && (
+            <Pagination
+              page={page}
+              pageSize={pageSize}
+              totalElements={totalElements}
+              totalPages={totalPages}
+              onPageChange={setPage}
+              onPageSizeChange={setPageSize}
+              rowsPerPageLabel={t('rowsPerPage')}
+            />
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function UsageLogTableRow({
+  row,
+  bcp47,
+  number,
+  rub,
+  points,
+  purposeLabel,
+  providerName,
+}: {
+  row: UsageLogRow;
+  bcp47: string;
+  number: (value: number) => string;
+  rub: Intl.NumberFormat;
+  points: (value: number | null) => string;
+  purposeLabel: (value: string | null) => string | null;
+  providerName: string | null;
+}) {
+  const t = useTranslations('Expenses');
+
+  // `createdAt` is UTC without an offset; parse it as UTC and show it in the
+  // reader's local time, with the raw UTC moment in the tooltip.
+  const created = parseUtcDate(row.createdAt);
+  const valid = !Number.isNaN(created.getTime());
+  // Date above, time below: the column stays narrow while both stay readable.
+  const shortDate = valid
+    ? created.toLocaleDateString(bcp47, { dateStyle: 'short' })
+    : row.createdAt;
+  const shortTimeOfDay = valid
+    ? created.toLocaleTimeString(bcp47, { timeStyle: 'short' })
+    : '';
+  const fullTime = valid
+    ? created.toLocaleString(bcp47, { dateStyle: 'medium', timeStyle: 'medium' })
+    : row.createdAt;
+
+  const title = [
+    `${fullTime} (${row.createdAt} UTC)`,
+    `${t('callId')}: ${row.callId}`,
+    row.runId ? `${t('runId')}: ${row.runId}` : null,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  return (
+    <tr className="border-b border-border last:border-b-0 hover:bg-surface-secondary/50">
+      <td className="whitespace-nowrap px-4 py-3 align-top">
+        <div className="text-xs text-muted" title={title}>
+          {shortDate}
+        </div>
+        <div className="text-sm tabular-nums text-foreground" title={title}>
+          {shortTimeOfDay}
+        </div>
+      </td>
+
+      <td className="px-4 py-3 align-top">
+        <div className="text-[11px] uppercase tracking-wide text-muted">
+          {row.resource === 'LLM' ? t('resourceLlm') : t('resourceTool')}
+        </div>
+        {row.resource === 'LLM' ? (
+          <>
+            <div className="font-mono text-foreground" title={row.providerId ?? undefined}>
+              {row.model ?? '—'}
+            </div>
+            {providerName && <div className="text-[11px] text-muted">{providerName}</div>}
+            <div className="text-xs text-muted">{purposeLabel(row.modelPurpose) ?? '—'}</div>
+          </>
+        ) : (
+          <>
+            <div className="font-mono text-foreground">
+              {toolIdentity(row.connectorCode, row.toolName)}
+            </div>
+            {row.connectionId && (
+              <div className="font-mono text-[11px] text-muted" title={row.connectionId}>
+                {shortId(row.connectionId)}
+              </div>
+            )}
+          </>
+        )}
+      </td>
+
+      <td className="whitespace-nowrap px-4 py-3 align-top">
+        <div className="font-mono text-xs text-foreground" title={row.userId}>
+          {shortId(row.userId)}
+        </div>
+        <div className="font-mono text-[11px] text-muted" title={row.agentId}>
+          {shortId(row.agentId)}
+        </div>
+      </td>
+
+      <td className="whitespace-nowrap px-4 py-3 text-right align-top tabular-nums">
+        <div className="inline-flex items-center gap-1.5">
+          <span>{points(row.points)}</span>
+          {row.pricingMode && <PricingBadge mode={row.pricingMode} />}
+        </div>
+        {row.costRub != null && (
+          <div className="text-[11px] text-muted" title={t('priceRubHint')}>
+            {rub.format(row.costRub)}
+          </div>
+        )}
+      </td>
+
+      <td className="whitespace-nowrap px-4 py-3 align-top">
+        {row.resource === 'LLM' ? (
+          <>
+            <div className="text-xs tabular-nums" title={t('tokensIoHint')}>
+              {number(row.inputTokens)} / {number(row.outputTokens)}
+            </div>
+            {(row.cacheReadTokens ?? 0) > 0 || (row.cacheWriteTokens ?? 0) > 0 ? (
+              <div className="text-[11px] tabular-nums text-muted">
+                {t('tokensCache')}:{' '}
+                {row.cacheReadTokens == null ? '—' : number(row.cacheReadTokens)} /{' '}
+                {row.cacheWriteTokens == null ? '—' : number(row.cacheWriteTokens)}
+              </div>
+            ) : null}
+          </>
+        ) : (
+          <span className="text-xs text-muted">—</span>
+        )}
+      </td>
+    </tr>
+  );
+}
+
+// A column header that sorts: click a new column (descending first), click the
+// active one to flip. The arrow lives in the header, so the table needs no
+// separate sort control.
+function SortableTh({
+  label,
+  field,
+  sort,
+  direction,
+  onSort,
+  align = 'left',
+  title,
+  directionLabel,
+}: {
+  label: string;
+  field: UsageLogSort;
+  sort: UsageLogSort;
+  direction: UsageLogDirection;
+  onSort: (field: UsageLogSort) => void;
+  align?: 'left' | 'right';
+  title?: string;
+  directionLabel: string;
+}) {
+  const active = sort === field;
+  const hint = [active ? directionLabel : null, title].filter(Boolean).join(' · ');
+
+  return (
+    <th
+      className={`whitespace-nowrap px-4 py-3 text-sm font-medium text-muted ${
+        align === 'right' ? 'text-right' : 'text-left'
+      }`}
+      aria-sort={active ? (direction === 'ASC' ? 'ascending' : 'descending') : 'none'}
+    >
+      <button
+        type="button"
+        onClick={() => onSort(field)}
+        title={hint || undefined}
+        className={`inline-flex w-full items-center gap-1 transition-colors hover:text-foreground ${
+          align === 'right' ? 'justify-end' : 'justify-start'
+        }`}
+      >
+        {label}
+        {active ? (
+          direction === 'DESC' ? (
+            <ArrowDownIcon className="h-3.5 w-3.5 text-accent" />
+          ) : (
+            <ArrowUpIcon className="h-3.5 w-3.5 text-accent" />
+          )
+        ) : (
+          <ChevronUpDownIcon className="h-3.5 w-3.5 opacity-50" />
+        )}
+      </button>
+    </th>
+  );
+}
+
+// The price mode as a single letter, the full wording in the tooltip — the same
+// pattern as the price-source badge on the model prices page.
+function PricingBadge({ mode }: { mode: UsageLogPricingMode }) {
+  const t = useTranslations('Expenses');
+  if (!isKnownPricing(mode)) {
+    return <span className="text-[10px] text-muted">{mode}</span>;
+  }
+  const label = t(PRICING_LABEL_KEY[mode]);
+  return (
+    <span
+      title={label}
+      aria-label={label}
+      className={`inline-flex h-4 min-w-4 items-center justify-center rounded px-1 text-[10px] font-medium leading-none ${PRICING_CLASS[mode]}`}
+    >
+      {PRICING_LETTER[mode]}
+    </span>
+  );
+}

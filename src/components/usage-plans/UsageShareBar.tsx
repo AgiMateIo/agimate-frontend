@@ -3,27 +3,23 @@
 import { useId, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { localeMap } from '@/i18n/routing';
-import { isKnownPurpose, purposeLabelKey } from '@/components/llm-providers/llmPurpose';
-import { formatPercent, formatPoints } from '@/utils/usage';
+import { usePurposeLabel } from '@/hooks/usePurposeLabel';
+import { formatPercent, formatPoints, toolIdentity } from '@/utils/usage';
 import type { BreakdownRow } from '@/utils/usage';
 
 // Past six parts a segmented bar stops being readable; the tail folds into one.
 const MAX_PARTS = 6;
 
 // One label for every shape of the breakdown: the share bar's legend and the
-// card's rows. A purpose the backend added before the UI knew it reads as its
-// code rather than crashing the row.
+// card's rows.
 export function useBreakdownLabel() {
   const t = useTranslations('UsagePlan');
-  const tLlm = useTranslations('LlmProviders');
+  const purposeLabel = usePurposeLabel();
 
   return (row: BreakdownRow): string => {
-    if (row.kind === 'tool') {
-      return row.toolName ? `${row.connectorCode}.${row.toolName}` : row.connectorCode;
-    }
+    if (row.kind === 'tool') return toolIdentity(row.connectorCode, row.toolName);
     if (row.purpose === null) return t('otherPurpose');
-    const code: string = row.purpose;
-    return isKnownPurpose(code) ? tLlm(purposeLabelKey[code]) : code;
+    return purposeLabel(row.purpose) ?? t('otherPurpose');
   };
 }
 

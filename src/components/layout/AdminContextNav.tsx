@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import {
   AdjustmentsHorizontalIcon,
+  BanknotesIcon,
   ChartBarIcon,
   CircleStackIcon,
   CpuChipIcon,
@@ -19,6 +20,7 @@ type Section = {
   labelKey:
     | 'users'
     | 'usagePlans'
+    | 'expenses'
     | 'presets'
     | 'llmProviders'
     | 'llmModels'
@@ -32,6 +34,7 @@ type Section = {
 const SECTIONS: Section[] = [
   { key: 'users', labelKey: 'users', href: '/dashboard/admin/users', icon: UsersIcon },
   { key: 'usage-plans', labelKey: 'usagePlans', href: '/dashboard/admin/usage-plans', icon: ChartBarIcon },
+  { key: 'expenses', labelKey: 'expenses', href: '/dashboard/admin/expenses', icon: BanknotesIcon },
   { key: 'presets', labelKey: 'presets', href: '/dashboard/admin/presets', icon: RectangleStackIcon },
   { key: 'llm-providers', labelKey: 'llmProviders', href: '/dashboard/admin/llm-providers', icon: SparklesIcon },
   { key: 'llm-models', labelKey: 'llmModels', href: '/dashboard/admin/llm-models', icon: CpuChipIcon },

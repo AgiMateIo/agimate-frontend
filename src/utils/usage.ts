@@ -55,10 +55,19 @@ export function mergeBreakdown(window: UsagePlanWindow): BreakdownRow[] {
   );
 }
 
-// A malformed or missing figure must read as "unknown", not "NaN".
-export function formatPoints(value: number, locale: string): string {
+// A malformed or missing figure must read as "unknown", not "NaN". Plan
+// aggregates use two decimals; a single journal charge needs the recorded
+// precision (points are stored to 1e-6), so the caller can widen it.
+export function formatPoints(value: number, locale: string, maximumFractionDigits = 2): string {
   if (!Number.isFinite(value)) return '—';
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
+  return new Intl.NumberFormat(locale, { maximumFractionDigits }).format(value);
+}
+
+// The one way a connector tool is named: connector.tool, or the connector when
+// a historical row has no tool name.
+export function toolIdentity(connectorCode: string | null, toolName: string | null): string {
+  if (!connectorCode) return '—';
+  return toolName ? `${connectorCode}.${toolName}` : connectorCode;
 }
 
 // The API sends 0–100; `style: 'percent'` expects a fraction.

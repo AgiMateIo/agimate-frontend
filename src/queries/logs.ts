@@ -43,9 +43,9 @@ export function usePagedLogsQuery<T>(
   scope: string,
   filters: readonly unknown[],
   fetcher: (params: { page: number; size: number }) => Promise<PagedResponse<T>>,
-  opts: { defaultPageSize?: number; defaultError?: string } = {},
+  opts: { defaultPageSize?: number; defaultError?: string; enabled?: boolean } = {},
 ) {
-  const { defaultPageSize = 20, defaultError = 'Failed to load data' } = opts;
+  const { defaultPageSize = 20, defaultError = 'Failed to load data', enabled = true } = opts;
   const [page, setPage] = useState(0);
   const [pageSize, setPageSizeState] = useState(defaultPageSize);
   const [refreshInterval, setRefreshInterval] = useState<number | null>(null);
@@ -53,6 +53,9 @@ export function usePagedLogsQuery<T>(
   const query = useQuery({
     queryKey: [...logKeys.all, scope, ...filters, page, pageSize],
     queryFn: () => fetcher({ page, size: pageSize }),
+    // A disabled query keeps its last page on screen and issues no request —
+    // used while a filter is present but malformed.
+    enabled,
     refetchInterval: refreshInterval ? refreshInterval * 1000 : false,
     placeholderData: keepPreviousData,
   });

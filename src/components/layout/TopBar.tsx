@@ -81,6 +81,7 @@ export default function TopBar({
     admin: t('breadcrumbs.admin'),
     users: t('breadcrumbs.users'),
     'usage-plans': t('breadcrumbs.usagePlans'),
+    expenses: t('breadcrumbs.expenses'),
     presets: t('breadcrumbs.presets'),
     'llm-providers': t('breadcrumbs.llmProviders'),
     'llm-models': t('breadcrumbs.llmModels'),

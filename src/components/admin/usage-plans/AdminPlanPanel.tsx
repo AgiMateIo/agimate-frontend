@@ -14,6 +14,7 @@ import {
   useUnassignUsagePlanMutation,
 } from '@/queries/usage-plans';
 import { getErrorMessage } from '@/utils/error';
+import { Link } from '@/i18n/navigation';
 import ResetWindowModal from './ResetWindowModal';
 
 const PLACEHOLDER = 'rounded-xl border border-border bg-surface p-4 text-sm text-muted';
@@ -141,10 +142,16 @@ export default function AdminPlanPanel({ userId }: { userId: string }) {
         {error && <ErrorAlert>{error}</ErrorAlert>}
       </div>
 
-      <div>
+      <div className="flex flex-wrap items-center gap-3">
         <Button variant="outline" onClick={() => setResetOpen(true)}>
           {t('resetWindow')}
         </Button>
+        <Link
+          href={`/dashboard/admin/expenses?userId=${userId}`}
+          className="text-sm font-medium text-accent transition-colors hover:text-accent/80"
+        >
+          {t('openExpenses')} →
+        </Link>
       </div>
 
       {resetOpen && (
