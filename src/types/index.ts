@@ -25,6 +25,7 @@ export * from './webchat';
 export * from './chat-sessions';
 export * from './files';
 export * from './llm-providers';
+export * from './usage-plans';
 export * from './channels';
 export * from './connector-jobs';
 export * from './runs';

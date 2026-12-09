@@ -4,7 +4,6 @@ import { API } from '@/config/constants';
 import type {
   AdminUserFilters,
   AdminUserResponse,
-  LlmUsageResponse,
   PagedResponse,
   UpdateUserRoleRequest,
 } from '@/types';
@@ -34,16 +33,6 @@ export const adminApi = {
     return httpClient.patch<AdminUserResponse>(
       `${API.ENDPOINTS.USER_API}/admin/users/${id}/role`,
       data,
-    );
-  },
-
-  // The same shape as the caller's own usage, for the user in the path. Never
-  // 404s: control-api does not own the user directory, so an unknown id answers
-  // with the platform providers at zero. An empty array is legal too — the user
-  // has neither a platform provider nor a key of their own.
-  async getAdminUserLlmUsage(userId: string): Promise<LlmUsageResponse[]> {
-    return httpClient.get<LlmUsageResponse[]>(
-      `${API.ENDPOINTS.CONTROL_API}/manage/admin/llm-usage/${userId}/`,
     );
   },
 };

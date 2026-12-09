@@ -84,9 +84,9 @@ export interface LlmProviderResponse {
   extraBody: LlmExtraBody | null;
   enabled: boolean;
   // true for the system-owned platform providers (visible to ADMIN only). There
-  // can be several — one per vendor, each with its own key and quotas — and
-  // their names are ordinary, unique among the platform rows. A platform row can
-  // be deleted only while no platform assignment references it.
+  // can be several — one per vendor, each with its own key — and their names are
+  // ordinary, unique among the platform rows. A platform row can be deleted only
+  // while no platform assignment references it.
   platform: boolean;
   createdAt: string;
 }
@@ -155,9 +155,9 @@ export interface UpdateLlmProviderRequest {
 
 // Create a system-owned platform provider (ADMIN only). `name` is required and
 // unique among the platform rows (a duplicate answers 409); it is no longer
-// forced to "platform". The row is created disabled; enable it via PATCH once
-// its free-tier quotas are set. Purpose assignments are not created here — they
-// live in `platform_llms` (PUT /manage/admin/platform-llms/{purpose}).
+// forced to "platform". The row is created disabled; enable it via PATCH.
+// Purpose assignments are not created here — they live in `platform_llms`
+// (PUT /manage/admin/platform-llms/{purpose}).
 export interface CreatePlatformLlmProviderRequest {
   name: string;
   providerType: LlmProviderType;
@@ -201,9 +201,9 @@ export type AgentLlmBindingSource = 'USER' | 'PLATFORM';
 // tool models for the media connector (image generation / vision /
 // speech-to-text / text-to-speech).
 // A purpose holds an ordered chain of up to five bindings: the server takes the
-// first one it can use (provider enabled, model still listed, quota left, the
-// model serves the purpose's modality) and reports no reason for skipping —
-// order of attempts is all the UI can honestly show. The purpose travels in the
+// first one it can use (provider enabled, model still listed, the model serves
+// the purpose's modality) and reports no reason for skipping — order of attempts
+// is all the UI can honestly show. The purpose travels in the
 // PUT/DELETE path (uppercase — lowercase gives 400); a position inside it is
 // `priority`, assigned by the server from the order it was given.
 // Resolution follows `llmSource`:
@@ -257,29 +257,22 @@ export interface UpdateAgentLlmRequest {
   bindings: AgentLlmBindingRequest[];
 }
 
-// --- Token usage & quotas ---
+// --- Token usage ---
 
 // Two sliding windows, both always ending "now". Points only: a point is a
 // cent, and tokens are informational spend, never a limit.
-export type LlmUsageWindowKind = 'FIVE_HOURS' | 'WEEK';
-
-// One of the provider's quotas covering this window; `remaining` is a decimal.
-// The cap is soft — `points` may exceed it by one call, so never clamp spend.
-export interface LlmUsageQuota {
-  limitAmount: number;
-  remaining: number;
-}
+export type UsageWindowKind = 'FIVE_HOURS' | 'WEEK';
 
 export interface LlmUsageWindow {
-  window: LlmUsageWindowKind;
-  // Start of the window in UTC.
-  windowStart: string;
+  window: UsageWindowKind;
+  // Start of the window in UTC; null means the window is not open.
+  windowStart: string | null;
+  // When the window next resets, in UTC; null while it is not open.
+  resetAt: string | null;
   // Points spent in the window (a point is a cent); tokens are informational.
   points: number;
   tokens: number;
   requests: number;
-  // Empty when no quota is set for this window — show usage, no progress bar.
-  quotas: LlmUsageQuota[];
 }
 
 export interface LlmUsageResponse {
@@ -310,44 +303,6 @@ export interface PlatformLlmEntryResponse {
 // providers; the server assigns `priority` from the array index.
 export interface PlatformLlmBindingsRequest {
   bindings: AgentLlmBindingRequest[];
-}
-
-// --- Admin usage quotas (ADMIN) ---
-
-// A quota covers exactly one scope: a platform provider as a whole, an LLM
-// purpose, or a single tool. BYOK providers carry none.
-export type UsageQuotaResource = 'LLM' | 'TOOL';
-
-export type UsageQuotaWindow = 'FIVE_HOURS' | 'WEEK';
-
-// GET /manage/admin/usage-quota/ — one row per cap; exactly one scope is set.
-export interface UsageQuotaResponse {
-  id: string;
-  providerId: string | null;
-  resource: UsageQuotaResource | null;
-  modelPurpose: AgentLlmPurpose | null;
-  connectorCode: string | null;
-  toolName: string | null;
-  window: UsageQuotaWindow;
-  limitAmount: number;
-}
-
-// POST /manage/admin/usage-quota/ — `providerId` alone, or `resource` with the
-// fields it needs; a mixed or incomplete scope is a 400.
-export interface CreateUsageQuotaRequest {
-  providerId?: string | null;
-  resource?: UsageQuotaResource | null;
-  modelPurpose?: AgentLlmPurpose | null;
-  connectorCode?: string | null;
-  toolName?: string | null;
-  window: UsageQuotaWindow;
-  limitAmount: number;
-}
-
-// PATCH /manage/admin/usage-quota/{quotaId} — only the limit moves; scope and
-// window are the row's identity (delete and recreate to change them).
-export interface UpdateUsageQuotaRequest {
-  limitAmount: number;
 }
 
 // --- Admin LLM: model prices (ADMIN) ---
@@ -396,35 +351,6 @@ export interface UpdateModelPricesRequest {
   cacheReadPointsPerMtok: number | null;
   cacheWritePointsPerMtok: number | null;
   callPoints: number | null;
-}
-
-// --- Admin LLM: purpose quotas (ADMIN) ---
-
-// Purpose limits are points only, over the same two sliding windows.
-export type LlmQuotaWindowKind = UsageQuotaWindow;
-
-// GET /manage/admin/llm/purposes/{purpose}/quotas/ — one row per window.
-export interface PurposeQuotaResponse {
-  id: string;
-  providerId: string | null;
-  resource: string;
-  modelPurpose: AgentLlmPurpose;
-  connectorCode: string | null;
-  toolName: string | null;
-  window: LlmQuotaWindowKind;
-  limitAmount: number;
-}
-
-// A PUT names just the window. Blank or 0 means the window has no limit.
-export interface PurposeQuotaInput {
-  window: LlmQuotaWindowKind;
-  limitAmount: number;
-}
-
-// PUT replaces the whole set: sent rows are created or updated, absent ones are
-// deleted; a duplicate window is a 400 and a limit below 1 is a 400.
-export interface UpdatePurposeQuotasRequest {
-  quotas: PurposeQuotaInput[];
 }
 
 // --- Admin LLM: model fallbacks (ADMIN) ---

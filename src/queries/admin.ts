@@ -1,7 +1,6 @@
 import {
   queryOptions,
   useMutation,
-  useQuery,
   useQueryClient,
   useSuspenseQuery,
 } from '@tanstack/react-query';
@@ -16,7 +15,6 @@ export const adminKeys = {
   users: () => [...adminKeys.all, 'users'] as const,
   userList: (search: string, role: RoleFilter, page: number, size: number) =>
     [...adminKeys.users(), 'list', search, role, page, size] as const,
-  usage: (userId: string) => [...adminKeys.all, 'usage', userId] as const,
 };
 
 export const adminUsersListOptions = (
@@ -43,16 +41,6 @@ export function useAdminUsersQuery(
   size: number,
 ) {
   return useSuspenseQuery(adminUsersListOptions(search, role, page, size));
-}
-
-// Non-suspense: usage is one request per user (there is no batch endpoint), lives
-// in a second service, and must never take down the directory it is nested in.
-// Laziness comes from mounting — the caller renders it only for an expanded row.
-export function useAdminUserUsageQuery(userId: string) {
-  return useQuery({
-    queryKey: adminKeys.usage(userId),
-    queryFn: () => apiService.getAdminUserLlmUsage(userId),
-  });
 }
 
 export function useUpdateUserRoleMutation() {

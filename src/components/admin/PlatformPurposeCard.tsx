@@ -24,7 +24,6 @@ import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { FormField, Select } from '@/components/ui/FormField';
 import { useAdminLlmCacheActions } from '@/queries/admin-llm';
 import { ModelField } from '@/components/llm-providers/ModelField';
-import PurposeQuotasEditor from './llm/PurposeQuotasEditor';
 import {
   MAX_PURPOSE_CHAIN,
   purposeRequirement,
@@ -302,8 +301,6 @@ export default function PlatformPurposeCard({ purpose, entries, providers }: Pla
           <Alert variant="warning">{t('platformPurposeClearWarning')}</Alert>
         </ConfirmDeleteModal>
       )}
-
-      <PurposeQuotasEditor purpose={purpose} />
     </section>
   );
 }

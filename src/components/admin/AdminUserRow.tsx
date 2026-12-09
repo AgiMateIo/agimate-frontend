@@ -13,7 +13,7 @@ import { useUpdateUserRoleMutation } from '@/queries/admin';
 import type { AdminUserResponse, UserRole } from '@/types';
 import { formatDate, formatDateTimeFull } from '@/utils/date';
 import { getErrorMessage } from '@/utils/error';
-import AdminUserUsage from './AdminUserUsage';
+import AdminPlanPanel from './usage-plans/AdminPlanPanel';
 
 const ROLES: UserRole[] = ['GUEST', 'USER', 'ADMIN'];
 
@@ -108,7 +108,7 @@ export default function AdminUserRow({
       {expanded && (
         <tr className="border-b border-border last:border-b-0 bg-surface-secondary/30">
           <td colSpan={4} className="px-4 py-4">
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
               <form onSubmit={submitRole} className="space-y-3">
                 <div className="text-sm font-medium text-foreground">{t('changeRoleTitle')}</div>
                 <p className="text-xs text-muted">{t('roleMeaningHint')}</p>
@@ -143,7 +143,7 @@ export default function AdminUserRow({
                 {changed && <Alert variant="info">{t('roleChangeDelayNotice')}</Alert>}
               </form>
 
-              <AdminUserUsage userId={user.id} />
+              <AdminPlanPanel userId={user.id} />
             </div>
           </td>
         </tr>

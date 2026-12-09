@@ -1,37 +1,20 @@
 'use client';
 
-import { useLocale, useTranslations } from 'next-intl';
-import { LlmUsageWindow, LlmUsageWindowKind } from '@/types';
-import { localeMap } from '@/i18n/routing';
+import { useTranslations } from 'next-intl';
+import { LlmUsageWindow, UsageWindowKind } from '@/types';
 
-const WINDOW_ORDER: LlmUsageWindowKind[] = ['FIVE_HOURS', 'WEEK'];
+const WINDOW_ORDER: UsageWindowKind[] = ['FIVE_HOURS', 'WEEK'];
 
 const WINDOW_LABEL_KEY = {
   FIVE_HOURS: 'usageWindowFiveHours',
   WEEK: 'usageWindowWeek',
-} as const satisfies Record<LlmUsageWindowKind, string>;
+} as const satisfies Record<UsageWindowKind, string>;
 
-// BigDecimals arrive as numbers, but a malformed or missing figure must read as
-// "unknown", not crash the formatter.
-function useNumberFormat() {
-  const locale = useLocale();
-  const bcp47 = localeMap[locale];
-  return (n: number | null | undefined) => {
-    const value = Number(n);
-    return Number.isFinite(value) ? value.toLocaleString(bcp47) : '—';
-  };
-}
-
-const toCount = (n: number | null | undefined) => {
-  const value = Number(n);
-  return Number.isFinite(value) ? value : 0;
-};
-
-// One sliding window: points and tokens spent, request count, and a bar per quota
-// the provider has for this window. No quota means there is nothing to fill.
+// One sliding window: points, tokens and request count. The messages pluralise
+// the numbers themselves. A window the backend has not opened reports null
+// times, so say so instead of letting zeroes pass for spend.
 export function UsageWindowRow({ window }: { window: LlmUsageWindow }) {
   const t = useTranslations('LlmUsage');
-  const fmt = useNumberFormat();
 
   return (
     <div className="space-y-1">
@@ -40,38 +23,16 @@ export function UsageWindowRow({ window }: { window: LlmUsageWindow }) {
           {t(WINDOW_LABEL_KEY[window.window] ?? 'usageWindowWeek')}
         </span>
         <span className="text-foreground font-mono">
-          {t('pointsSpent', { points: toCount(window.points) })}
+          {t('pointsSpent', { points: window.points })}
         </span>
       </div>
       <div className="text-xs text-muted">
-        {t('tokensSpent', { tokens: toCount(window.tokens) })} ·{' '}
-        {t('requestsCount', { count: toCount(window.requests) })}
+        {t('tokensSpent', { tokens: window.tokens })} ·{' '}
+        {t('requestsCount', { count: window.requests })}
       </div>
-
-      {window.quotas.map((quota, index) => {
-        const limit = toCount(quota.limitAmount);
-        const remaining = toCount(quota.remaining);
-        const used = Math.max(0, limit - remaining);
-        const pct = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0;
-        const nearLimit = pct >= 90;
-
-        return (
-          <div key={index} className="space-y-1 pt-1">
-            <div className="flex items-center justify-between gap-3 text-xs">
-              <span className="text-muted">{t('metricPoints')}</span>
-              <span className="text-foreground font-mono">
-                {t('usedOfLimit', { used: fmt(used), limit: fmt(limit) })}
-              </span>
-            </div>
-            <div className="h-2 rounded-full bg-surface-secondary overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all ${nearLimit ? 'bg-warning' : 'bg-accent'}`}
-                style={{ width: `${pct}%` }}
-              />
-            </div>
-          </div>
-        );
-      })}
+      {window.windowStart === null && (
+        <div className="text-xs text-muted">{t('usageWindowNotStarted')}</div>
+      )}
     </div>
   );
 }

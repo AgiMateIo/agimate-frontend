@@ -1,14 +1,13 @@
 // modules/adminLlm.ts
 // The canonical admin LLM surface: platform providers, model prices, purpose
-// chains and limits, model fallbacks and tool prices. Everything under
-// /manage/admin/** answers 403 to a non-ADMIN caller.
+// chains, model fallbacks and tool prices. Everything under /manage/admin/**
+// answers 403 to a non-ADMIN caller.
 import { httpClient, buildPagedQuery } from '../httpClient';
 import { API } from '@/config/constants';
 import type {
   AgentLlmPurpose,
   CreateModelDefaultRequest,
   CreatePlatformLlmProviderRequest,
-  CreateUsageQuotaRequest,
   LlmProviderCatalogEntry,
   LlmProviderResponse,
   ModelDefaultResponse,
@@ -16,17 +15,12 @@ import type {
   PagedResponse,
   PlatformLlmBindingsRequest,
   PlatformLlmEntryResponse,
-  PurposeQuotaResponse,
   RefreshModelsResponse,
   ToolPointsRow,
   UpdateLlmProviderRequest,
   UpdateModelDefaultRequest,
   UpdateModelPricesRequest,
-  UpdatePurposeQuotasRequest,
   UpdateToolPointsRequest,
-  UpdateUsageQuotaRequest,
-  UsageQuotaResource,
-  UsageQuotaResponse,
 } from '@/types';
 
 const BASE = `${API.ENDPOINTS.CONTROL_API}/manage/admin`;
@@ -43,7 +37,7 @@ export const adminLlmApi = {
     return httpClient.get<LlmProviderCatalogEntry[]>(`${BASE}/llm/providers/catalog/`);
   },
 
-  // Created disabled; enable it once assignments and limits are set.
+  // Created disabled; enable it once assignments are set.
   async createAdminLlmProvider(data: CreatePlatformLlmProviderRequest): Promise<LlmProviderResponse> {
     return httpClient.post<LlmProviderResponse>(`${BASE}/llm/providers/`, data);
   },
@@ -121,70 +115,6 @@ export const adminLlmApi = {
 
   async deleteAdminLlmPurposes(purpose: AgentLlmPurpose): Promise<void> {
     return httpClient.delete<void>(`${BASE}/llm/purposes/${encodeURIComponent(purpose)}`);
-  },
-
-  // --- Purpose limits ---
-
-  async getAdminPurposeQuotas(purpose: AgentLlmPurpose): Promise<PurposeQuotaResponse[]> {
-    return httpClient.get<PurposeQuotaResponse[]>(
-      `${BASE}/llm/purposes/${encodeURIComponent(purpose)}/quotas/`,
-    );
-  },
-
-  async updateAdminPurposeQuotas(
-    purpose: AgentLlmPurpose,
-    data: UpdatePurposeQuotasRequest,
-  ): Promise<PurposeQuotaResponse[]> {
-    return httpClient.put<PurposeQuotaResponse[]>(
-      `${BASE}/llm/purposes/${encodeURIComponent(purpose)}/quotas/`,
-      data,
-    );
-  },
-
-  async deleteAdminPurposeQuotas(purpose: AgentLlmPurpose): Promise<void> {
-    return httpClient.delete<void>(
-      `${BASE}/llm/purposes/${encodeURIComponent(purpose)}/quotas/`,
-    );
-  },
-
-  // --- Usage quotas (providers, purposes, tools) ---
-
-  // No scope lists every quota the installation has; each filter narrows to one
-  // scope and excludes the others.
-  async getAdminUsageQuotas(params?: {
-    providerId?: string;
-    resource?: UsageQuotaResource;
-    modelPurpose?: AgentLlmPurpose;
-    connectorCode?: string;
-    toolName?: string;
-  }): Promise<UsageQuotaResponse[]> {
-    const search = new URLSearchParams();
-    if (params?.providerId) search.set('providerId', params.providerId);
-    if (params?.resource) search.set('resource', params.resource);
-    if (params?.modelPurpose) search.set('modelPurpose', params.modelPurpose);
-    if (params?.connectorCode) search.set('connectorCode', params.connectorCode);
-    if (params?.toolName) search.set('toolName', params.toolName);
-    const query = search.toString();
-    return httpClient.get<UsageQuotaResponse[]>(`${BASE}/usage-quota/${query ? `?${query}` : ''}`);
-  },
-
-  // A duplicate scope + window is a 409; a non-platform providerId is a 404.
-  async createAdminUsageQuota(data: CreateUsageQuotaRequest): Promise<UsageQuotaResponse> {
-    return httpClient.post<UsageQuotaResponse>(`${BASE}/usage-quota/`, data);
-  },
-
-  async updateAdminUsageQuota(
-    quotaId: string,
-    data: UpdateUsageQuotaRequest,
-  ): Promise<UsageQuotaResponse> {
-    return httpClient.patch<UsageQuotaResponse>(
-      `${BASE}/usage-quota/${encodeURIComponent(quotaId)}`,
-      data,
-    );
-  },
-
-  async deleteAdminUsageQuota(quotaId: string): Promise<void> {
-    return httpClient.delete<void>(`${BASE}/usage-quota/${encodeURIComponent(quotaId)}`);
   },
 
   // --- Model fallbacks ---

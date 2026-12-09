@@ -62,3 +62,42 @@ export function formatDateTimeShort(dateStr: string): string {
   }
   return `${pad(d.getDate())}.${pad(d.getMonth() + 1)} ${time}`;
 }
+
+const HAS_UTC_OFFSET = /(?:[zZ]|[+-]\d{2}:?\d{2})$/;
+
+// Backend LocalDateTime carries no offset; usage windows are UTC by contract.
+// An empty or unparseable string yields an Invalid Date, as `new Date` does.
+export function parseUtcDate(dateString: string): Date {
+  const trimmed = dateString.trim();
+  if (!trimmed) return new Date(NaN);
+  const iso = trimmed.replace(' ', 'T');
+  return new Date(HAS_UTC_OFFSET.test(iso) ? iso : `${iso}Z`);
+}
+
+// "13:40" when the moment falls on the current UTC day, otherwise "10.12, 13:40".
+export function formatUtcMoment(dateString: string, locale: string): string {
+  const date = parseUtcDate(dateString);
+  if (Number.isNaN(date.getTime())) return '—';
+
+  // h23 keeps "13:40" for en-US too, where a bare 2-digit hour turns into PM.
+  const time = new Intl.DateTimeFormat(locale, {
+    timeZone: 'UTC',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(date);
+
+  const now = new Date();
+  const sameUtcDay =
+    date.getUTCFullYear() === now.getUTCFullYear() &&
+    date.getUTCMonth() === now.getUTCMonth() &&
+    date.getUTCDate() === now.getUTCDate();
+  if (sameUtcDay) return time;
+
+  const day = new Intl.DateTimeFormat(locale, {
+    timeZone: 'UTC',
+    day: '2-digit',
+    month: '2-digit',
+  }).format(date);
+  return `${day}, ${time}`;
+}

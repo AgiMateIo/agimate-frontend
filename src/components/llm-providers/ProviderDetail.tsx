@@ -32,7 +32,6 @@ import { PROVIDER_TYPE_LABEL_KEY } from './providerTypes';
 import { refreshProviderModels } from './providerScope';
 import { ProviderAvatar } from './ProviderAvatar';
 import { UsageBars } from './UsageBars';
-import ProviderQuotasSection from './ProviderQuotasSection';
 import ProviderModelsSection from './ProviderModelsSection';
 import ProviderPurposesSection from './ProviderPurposesSection';
 import { PROVIDER_PURPOSES, purposeLabelKey, purposeState } from './llmPurpose';
@@ -68,7 +67,7 @@ export default function ProviderDetail({ id, scope }: { id: string; scope: Provi
 
   const provider = providers.find((p) => p.id === id);
 
-  const [activeTab, setActiveTab] = useState<'info' | 'models' | 'purposes' | 'usage' | 'quotas'>('info');
+  const [activeTab, setActiveTab] = useState<'info' | 'models' | 'purposes' | 'usage'>('info');
   const [editing, setEditing] = useState(false);
   const [rotating, setRotating] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -173,7 +172,7 @@ export default function ProviderDetail({ id, scope }: { id: string; scope: Provi
               )}
               {!provider.enabled && (
                 <Chip strong tone="muted">
-                  {provider.platform ? tu('freeTierOff') : t('disabled')}
+                  {t('disabled')}
                 </Chip>
               )}
             </div>
@@ -329,12 +328,6 @@ export default function ProviderDetail({ id, scope }: { id: string; scope: Provi
               </section>
             ),
           },
-          // Quotas are the platform's (admin) business; a BYOK provider has none.
-          ...(provider.platform ? [{
-            id: 'quotas',
-            label: tu('tabQuotas'),
-            content: <ProviderQuotasSection provider={provider} />,
-          }] : []),
         ]}
       />
 

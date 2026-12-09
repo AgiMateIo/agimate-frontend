@@ -26,10 +26,9 @@ interface AddPlatformProviderModalProps {
 }
 
 // ADMIN-only. Creates a platform provider — there can be several, one per vendor,
-// each with its own key and quotas, so the name is required and unique among
-// them. Purpose assignments are not part of this form: they live on the Platform
-// LLMs admin page. The row is created disabled; the free tier is turned on later
-// via the enable toggle once quotas are set.
+// each with its own key, so the name is required and unique among them. Purpose
+// assignments are not part of this form: they live on the Platform LLMs admin
+// page. The row is created disabled and is turned on via the enable toggle.
 export default function AddPlatformProviderModal({ onClose, onSuccess }: AddPlatformProviderModalProps) {
   const t = useTranslations('LlmProviders');
   const tCommon = useTranslations('Common');

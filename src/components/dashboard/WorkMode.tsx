@@ -10,10 +10,11 @@ import {
   type useAttentionSignals,
 } from '@/queries/dashboard';
 import { llmProviderKeys } from '@/queries/llm-providers';
+import { usagePlanKeys } from '@/queries/usage-plans';
 import { webchatKeys } from '@/queries/webchat';
 import ActivityFeed from './ActivityFeed';
 import AttentionPanel from './AttentionPanel';
-import LlmSpend from './LlmSpend';
+import PlanUsageWidget from './PlanUsageWidget';
 import RecentChats from './RecentChats';
 import UpcomingJobs from './UpcomingJobs';
 import { RESOURCE_CARDS } from './resources';
@@ -41,6 +42,7 @@ export default function WorkMode({
   const refreshAll = () => {
     queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
     queryClient.invalidateQueries({ queryKey: llmProviderKeys.usage() });
+    queryClient.invalidateQueries({ queryKey: usagePlanKeys.own() });
     queryClient.invalidateQueries({ queryKey: webchatKeys.sessions() });
   };
 
@@ -96,7 +98,7 @@ export default function WorkMode({
         </div>
       </div>
 
-      <LlmSpend />
+      <PlanUsageWidget />
     </div>
   );
 }

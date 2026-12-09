@@ -32,7 +32,6 @@ export default function LlmProvidersList({
   emptyText,
 }: LlmProvidersListProps) {
   const t = useTranslations('LlmProviders');
-  const tu = useTranslations('LlmUsage');
   const locale = useLocale();
   const bcp47 = localeMap[locale];
 
@@ -82,7 +81,7 @@ export default function LlmProvidersList({
             className="group bg-surface-secondary rounded-xl border border-border hover:border-accent/50 transition-colors"
           >
             <div className="flex items-center gap-4 p-4">
-              {/* Card body links to the provider's usage & quotas detail page. */}
+              {/* Card body links to the provider's detail page. */}
               <Link
                 href={`${hrefBase}/${provider.id}`}
                 className="flex items-start gap-4 flex-1 min-w-0"
@@ -114,7 +113,7 @@ export default function LlmProvidersList({
               <div className="flex items-center gap-3 shrink-0">
                 <span className="hidden sm:flex items-center gap-1.5 text-xs text-muted">
                   <span className={`h-2 w-2 rounded-full ${provider.enabled ? 'bg-success' : 'bg-muted'}`} />
-                  {provider.enabled ? t('enabled') : isPlatform ? tu('freeTierOff') : t('disabled')}
+                  {provider.enabled ? t('enabled') : t('disabled')}
                 </span>
                 <Toggle
                   checked={provider.enabled}
