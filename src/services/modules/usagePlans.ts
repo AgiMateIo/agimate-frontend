@@ -7,6 +7,8 @@ import type {
   AssignUsagePlanRequest,
   CreateUsagePlanRequest,
   CreateUsageResetRequest,
+  PlanAnalyticsList,
+  PlanPressure,
   UpdateUsagePlanRequest,
   UsagePlanOverview,
   UsagePlanResponse,
@@ -14,6 +16,15 @@ import type {
 } from '@/types';
 
 const BASE = `${API.ENDPOINTS.CONTROL_API}/manage/admin`;
+
+// `?from=…&to=…` with only the parameters actually given.
+function analyticsQuery(params: { from?: string; to?: string }): string {
+  const query = new URLSearchParams();
+  if (params.from) query.set('from', params.from);
+  if (params.to) query.set('to', params.to);
+  const encoded = query.toString();
+  return encoded ? `?${encoded}` : '';
+}
 
 export const usagePlansApi = {
   // --- Own plan ---
@@ -74,5 +85,26 @@ export const usagePlansApi = {
 
   async createAdminUsageReset(data: CreateUsageResetRequest): Promise<UsageResetResponse> {
     return httpClient.post<UsageResetResponse>(`${BASE}/usage-resets/`, data);
+  },
+
+  // --- Admin: analytics ---
+
+  // Spend history across plans in one period.
+  async getUsagePlanAnalytics(
+    params: { from?: string; to?: string } = {},
+  ): Promise<PlanAnalyticsList> {
+    return httpClient.get<PlanAnalyticsList>(
+      `${BASE}/usage-plans/analytics/${analyticsQuery(params)}`,
+    );
+  },
+
+  // One plan's window pressure and its heaviest users.
+  async getUsagePlanPressure(
+    planId: string,
+    params: { from?: string; to?: string } = {},
+  ): Promise<PlanPressure> {
+    return httpClient.get<PlanPressure>(
+      `${BASE}/usage-plans/${encodeURIComponent(planId)}/pressure/${analyticsQuery(params)}`,
+    );
   },
 };
