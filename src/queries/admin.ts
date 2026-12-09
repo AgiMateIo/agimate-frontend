@@ -68,8 +68,10 @@ export function useUpdateUserRoleMutation() {
     // the result and the propagation notice stay on screen instead of the row
     // vanishing from under the admin who just changed it.
     onSuccess: (updated) => {
+      // Only the paged lists share the page shape; the profile row sits under
+      // the same `users()` prefix and must be patched on its own.
       queryClient.setQueriesData<PagedResponse<AdminUserResponse>>(
-        { queryKey: adminKeys.users() },
+        { queryKey: [...adminKeys.users(), 'list'] },
         (page) =>
           page
             ? {
@@ -78,6 +80,7 @@ export function useUpdateUserRoleMutation() {
               }
             : page,
       );
+      queryClient.setQueryData<AdminUserResponse>(adminKeys.user(updated.id), updated);
     },
   });
 }
