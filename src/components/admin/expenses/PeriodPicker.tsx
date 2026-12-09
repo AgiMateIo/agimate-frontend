@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { FormField, Input, Select } from '@/components/ui/FormField';
-import { toLocalInput } from '@/utils/date';
+import { toLocalInput, toUtcParam } from '@/utils/date';
 
 export interface PeriodPreset {
   id: string;
@@ -55,6 +55,34 @@ export function usePeriodFilter(initial: PeriodValue) {
     );
 
   return { period, update };
+}
+
+export interface ResolvedPeriod {
+  rangeInvalid: boolean;
+  tooLong: boolean;
+  // The request arguments, set only when the period is valid.
+  query: { from: string; to: string } | null;
+}
+
+// Turns the edited period into request arguments and the two field errors.
+// An open end means "up to now" and is fixed once per period, so the field
+// error and the request's cache key agree on one moment.
+export function useResolvedPeriod(period: PeriodValue, maxDays: number): ResolvedPeriod {
+  const maxMs = maxDays * 24 * 3_600_000;
+
+  return useMemo(() => {
+    const endInput = period.to || toLocalInput(new Date());
+    const fromUtc = toUtcParam(period.from);
+    const toUtc = toUtcParam(endInput);
+    const fromMs = new Date(period.from).getTime();
+    const toMs = new Date(endInput).getTime();
+    const rangeInvalid = !fromUtc || !toUtc || fromMs >= toMs;
+    const tooLong = !rangeInvalid && toMs - fromMs > maxMs;
+    const query =
+      fromUtc && toUtc && !rangeInvalid && !tooLong ? { from: fromUtc, to: toUtc } : null;
+
+    return { rangeInvalid, tooLong, query };
+  }, [period, maxMs]);
 }
 
 // Presets as a `Select`; the two date fields appear only for a custom period.

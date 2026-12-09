@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useId, useMemo, useState } from 'react';
+import { Suspense, useId, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Chip } from '@/components/ui/Chip';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
@@ -9,13 +9,13 @@ import { usePurposeLabel } from '@/hooks/usePurposeLabel';
 import { Link } from '@/i18n/navigation';
 import { localeMap } from '@/i18n/routing';
 import { usePlanAnalyticsQuery } from '@/queries/usage-analytics';
-import { toLocalInput, toUtcParam } from '@/utils/date';
 import { formatPoints, toolIdentity } from '@/utils/usage';
 import {
   PERIOD_PRESET_HOURS,
   PeriodPicker,
   anchoredPeriod,
   usePeriodFilter,
+  useResolvedPeriod,
 } from '@/components/admin/expenses/PeriodPicker';
 import type { PeriodPreset } from '@/components/admin/expenses/PeriodPicker';
 import type { PlanAnalyticsRow } from '@/types';
@@ -23,7 +23,6 @@ import type { PlanAnalyticsRow } from '@/types';
 // The backend rejects a longer analytics period with 400, so the screen does too
 // before asking.
 const MAX_PERIOD_DAYS = 366;
-const MAX_PERIOD_MS = MAX_PERIOD_DAYS * 24 * 3_600_000;
 
 const DEFAULT_PRESET = { id: 'MONTH', hours: PERIOD_PRESET_HOURS.MONTH };
 
@@ -41,17 +40,7 @@ export function PlanAnalytics() {
 
   const { period, update } = usePeriodFilter(anchoredPeriod(DEFAULT_PRESET));
 
-  // An open end means "up to now": fix it once per period so the field error and
-  // the request's cache key agree on one moment.
-  const endInput = useMemo(() => period.to || toLocalInput(new Date()), [period]);
-
-  const fromUtc = toUtcParam(period.from);
-  const toUtc = toUtcParam(endInput);
-  const fromMs = new Date(period.from).getTime();
-  const toMs = new Date(endInput).getTime();
-  const rangeInvalid = !fromUtc || !toUtc || fromMs >= toMs;
-  const tooLong = !rangeInvalid && toMs - fromMs > MAX_PERIOD_MS;
-  const query = fromUtc && toUtc && !rangeInvalid && !tooLong ? { from: fromUtc, to: toUtc } : null;
+  const { rangeInvalid, tooLong, query } = useResolvedPeriod(period, MAX_PERIOD_DAYS);
 
   return (
     <div className="space-y-4">

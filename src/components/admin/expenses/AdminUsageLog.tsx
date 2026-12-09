@@ -17,7 +17,7 @@ import { Pagination } from '@/components/ui/Pagination';
 import { Placeholder } from '@/components/ui/Placeholder';
 import { RefreshControls } from '@/components/ui/RefreshControls';
 import { localeMap } from '@/i18n/routing';
-import { parseUtcDate, toUtcParam } from '@/utils/date';
+import { parseUtcDate, toLocalInput, toUtcParam } from '@/utils/date';
 import { formatPoints, toolIdentity } from '@/utils/usage';
 import { shortId, UUID_RE } from '@/utils/id';
 import {
@@ -96,9 +96,19 @@ export default function AdminUsageLog() {
   const linkedUserId = searchParams.get('userId')?.trim() ?? '';
   const userId = UUID_RE.test(linkedUserId) ? linkedUserId : '';
   const [agentId, setAgentId] = useState('');
-  const { period, update } = usePeriodFilter(
-    anchoredPeriod({ id: 'DAY', hours: PERIOD_PRESET_HOURS.DAY })
-  );
+  // A pressure row links in with the range it was showing; read it once at
+  // mount, as the same bare UTC moments the pressure screen sent.
+  const [initialPeriod] = useState<PeriodValue>(() => {
+    const defaultPeriod = anchoredPeriod({ id: 'DAY', hours: PERIOD_PRESET_HOURS.DAY });
+    const from = searchParams.get('from');
+    const to = searchParams.get('to');
+    if (!from || !to) return defaultPeriod;
+    const fromDate = parseUtcDate(from);
+    const toDate = parseUtcDate(to);
+    if (Number.isNaN(fromDate.getTime()) || Number.isNaN(toDate.getTime())) return defaultPeriod;
+    return { preset: 'CUSTOM', from: toLocalInput(fromDate), to: toLocalInput(toDate) };
+  });
+  const { period, update } = usePeriodFilter(initialPeriod);
   const [sort, setSort] = useState<UsageLogSort>('CREATED_AT');
   const [direction, setDirection] = useState<UsageLogDirection>('DESC');
 
@@ -193,6 +203,15 @@ export default function AdminUsageLog() {
   // journal's own rule and stays here.
   const changePeriod = (next: PeriodValue) => {
     update(next);
+    // The address may have seeded the range; once it is edited it no longer
+    // describes the screen, so drop those two parameters and keep the person.
+    if (searchParams.has('from') || searchParams.has('to')) {
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete('from');
+      params.delete('to');
+      const query = params.toString();
+      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    }
     setPage(0);
   };
 
