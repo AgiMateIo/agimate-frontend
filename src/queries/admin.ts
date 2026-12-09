@@ -46,11 +46,13 @@ export function useAdminUsersQuery(
 }
 
 // Non-suspense: the page header must stay on screen while the row loads, and a
-// failed lookup falls back to the id rather than replacing the page.
-export function useAdminUserQuery(id: string) {
+// failed lookup falls back to the id rather than replacing the page. `enabled`
+// lets the page gate the fetch itself, not merely the render of its result.
+export function useAdminUserQuery(id: string, enabled = true) {
   return useQuery({
     queryKey: adminKeys.user(id),
     queryFn: () => apiService.getAdminUser(id),
+    enabled,
   });
 }
 

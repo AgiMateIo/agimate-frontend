@@ -12,8 +12,7 @@ import { useUser } from '@/contexts/UserContext';
 import { useIsAdmin } from '@/hooks/useIsAdmin';
 import { useSetBreadcrumb } from '@/contexts/BreadcrumbContext';
 import { useAdminUserQuery } from '@/queries/admin';
-
-const shortId = (id: string) => id.slice(0, 8);
+import { shortId } from '@/utils/id';
 
 // One user in the admin area. The first tab is the same plan/spend panel the
 // users list expands; further tabs land beside it.
@@ -26,7 +25,10 @@ export default function AdminUserPage() {
   const id = String(params.id);
   const [tab, setTab] = useState('plan');
 
-  const { data: row } = useAdminUserQuery(id);
+  // The fetch itself is admin-gated, and even a row left in the cache by an
+  // earlier admin session is ignored: a non-admin's header is the path alone.
+  const { data } = useAdminUserQuery(id, isAdmin);
+  const row = isAdmin ? data : undefined;
   const fullName = [row?.firstName, row?.lastName].filter(Boolean).join(' ');
   const name = row?.displayName?.trim() || fullName;
   const email = row?.email;
