@@ -101,8 +101,8 @@ const SAMPLE_SIZE = 5;
 
 // Tool-use logs are pure history with no time filter on the backend, so a single
 // old error would keep the warning lit forever. Only recent rows count as a
-// signal. The window is deliberately coarse: backend timestamps carry no zone,
-// so parsing skews it by the viewer's offset either way.
+// signal. The window is deliberately coarse; the backend's UTC stamps are read
+// as UTC, so it is measured from the true instant.
 const RECENT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 const isRecent = (createdAt: string): boolean =>

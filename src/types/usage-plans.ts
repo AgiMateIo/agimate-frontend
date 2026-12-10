@@ -41,7 +41,7 @@ export interface UsagePlanToolSpend {
   percentOfCap: number | null;
 }
 
-// windowStart/resetAt are null while the window is not open — a normal state.
+// windowStart/resetAt are UTC and null while the window is not open — a normal state.
 export interface UsagePlanWindow {
   window: UsageWindowKind;
   windowStart: string | null;

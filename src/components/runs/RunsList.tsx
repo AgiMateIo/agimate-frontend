@@ -18,7 +18,7 @@ import { primeRunSummary } from '@/queries/runs';
 import { connectionsListOptions } from '@/queries/connections';
 import { agentConnectionsOptions, allAgentsOptions } from '@/queries/agents';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { formatDateTimeFull, formatDateTimeShort, parseBackendDate } from '@/utils/date';
+import { formatDateTimeShort, parseBackendDate } from '@/utils/date';
 import { getErrorMessage } from '@/utils/error';
 import { RunStatusBadge, STOPPABLE } from './RunStatusBadge';
 import { formatTokens, useUsageTooltip } from './RunBlocks';
@@ -402,7 +402,7 @@ export default function RunsList({
                         <span
                           className="text-sm text-muted"
                           title={[
-                            formatDateTimeFull(run.createdAt),
+                            run.createdAt,
                             // How long the message waited before the working run
                             // actually saw it — the whole point of steering, and
                             // the only place the two timestamps mean something
@@ -425,7 +425,7 @@ export default function RunsList({
                           onClick={() => openRun(run)}
                           className="text-left text-sm font-medium text-foreground font-mono transition-colors hover:text-accent"
                           title={[
-                            run.occurredAt && `${t('occurredAt')}: ${formatDateTimeFull(run.occurredAt)}`,
+                            run.occurredAt && `${t('occurredAt')}: ${run.occurredAt}`,
                             `trigger: ${run.externalId}`,
                             run.sessionId && `session: ${run.sessionId}`,
                           ].filter(Boolean).join('\n')}
@@ -516,7 +516,7 @@ export default function RunsList({
                       <td className="py-3 px-4">
                         <span
                           className="text-sm text-muted"
-                          title={run.lastActivityAt ? formatDateTimeFull(run.lastActivityAt) : undefined}
+                          title={run.lastActivityAt ?? undefined}
                         >
                           {run.lastActivityAt ? formatDateTimeShort(run.lastActivityAt) : '—'}
                         </span>

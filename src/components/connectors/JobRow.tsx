@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { ConnectorJobResponse, ConnectorJobKind } from '@/types';
-import { formatDateTimeFull, formatDateTimeShort } from '@/utils/date';
+import { formatDateTimeShort } from '@/utils/date';
 import { Chip } from '@/components/ui/Chip';
 import {
   BoltIcon,
@@ -158,13 +158,13 @@ export function JobRow({
       <td className="py-3 px-4 align-top">{renderSchedule(job)}</td>
       <td className="py-3 px-4 align-top">
         {job.nextRunAt ? (
-          <span className="text-sm text-foreground" title={formatDateTimeFull(job.nextRunAt)}>
+          <span className="text-sm text-foreground" title={job.nextRunAt}>
             {formatDateTimeShort(job.nextRunAt)}
           </span>
         ) : (
           <span className="text-muted text-xs">&mdash;</span>
         )}
-        <div className="text-xs text-muted/60" title={formatDateTimeFull(job.createdAt)}>
+        <div className="text-xs text-muted/60" title={job.createdAt}>
           {formatDateTimeShort(job.createdAt)}
         </div>
       </td>
@@ -174,7 +174,7 @@ export function JobRow({
             {t(`status.${job.status}`)}
           </span>
           {job.pausedAt && (
-            <Chip strong tone="warning" title={formatDateTimeFull(job.pausedAt)}>
+            <Chip strong tone="warning" title={job.pausedAt}>
               {t('paused')}
             </Chip>
           )}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { formatDateTimeFull, formatDateTimeShort } from '@/utils/date';
+import { formatDateTimeShort } from '@/utils/date';
 import { fileFormatLabel, formatBytes, getFileExpiry } from '@/utils/files';
 import type { UserFileResponse } from '@/types';
 import { FileActions } from './FileActions';
@@ -61,7 +61,7 @@ function FileRow({
       {/* Compact date and bare remaining time: the full "04 августа 2026 г.,
           11:20" is twice a sane column, and the exact moment is in the tooltip. */}
       <td className="hidden py-2 px-2 md:table-cell">
-        <span className="block truncate text-sm text-muted" title={formatDateTimeFull(file.createdAt)}>
+        <span className="block truncate text-sm text-muted" title={file.createdAt}>
           {formatDateTimeShort(file.createdAt)}
         </span>
       </td>

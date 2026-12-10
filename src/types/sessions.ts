@@ -6,8 +6,8 @@
 // to render.
 //
 // Timestamps come as ISO-8601 with microseconds (`2026-08-15T21:05:21.903002`),
-// not in the `yyyy-MM-dd HH:mm:ss` shape the control API uses; `parseBackendDate`
-// handles both (its space→T replacement is a no-op here).
+// UTC without an offset, not in the `yyyy-MM-dd HH:mm:ss` shape the control API
+// uses; `parseBackendDate` handles both (its space→T replacement is a no-op here).
 
 export type SessionClient = 'NATIVE' | 'WEB';
 

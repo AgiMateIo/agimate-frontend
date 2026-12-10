@@ -6,7 +6,7 @@ import { Chip } from '@/components/ui/Chip';
 import { getAgentAvatarUrl } from '@/utils/avatar';
 import { UnreadBadge } from '@/components/ui/UnreadBadge';
 import { useAgentUnread } from '@/queries/webchat';
-import { formatDateTimeFull, formatDateTimeShort } from '@/utils/date';
+import { formatDateTimeShort } from '@/utils/date';
 import type { AgentResponse } from '@/types';
 import { TYPE_META, agentHref, agentPreview, previewTooltip } from './agentMeta';
 
@@ -83,7 +83,7 @@ function AgentRow({ agent }: { agent: AgentResponse }) {
         </span>
       </td>
       <td className="hidden py-2 pl-2 md:table-cell">
-        <span className="block truncate text-sm text-muted" title={formatDateTimeFull(agent.createdAt)}>
+        <span className="block truncate text-sm text-muted" title={agent.createdAt}>
           {formatDateTimeShort(agent.createdAt)}
         </span>
       </td>

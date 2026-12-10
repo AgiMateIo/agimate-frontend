@@ -13,7 +13,7 @@ import {
   TrashIcon,
 } from '@heroicons/react/24/outline';
 import { ConnectorJobResponse, ConnectorJobKind, ConnectorJobType } from '@/types';
-import { formatDateTimeFull, formatDateTimeShort } from '@/utils/date';
+import { formatDateTimeShort } from '@/utils/date';
 import { Chip, type ChipTone } from '@/components/ui/Chip';
 
 // The schedule kind is what distinguishes one job from another at a glance, so
@@ -115,7 +115,7 @@ export function JobCard({
             <Chip tone={KIND_TONE[job.kind]}>{t(`kind.${job.kind}`)}</Chip>
             <Chip tone={STATUS_TONE[job.status]}>{t(`status.${job.status}`)}</Chip>
             {job.pausedAt && (
-              <span title={formatDateTimeFull(job.pausedAt)}>
+              <span title={job.pausedAt}>
                 <Chip tone="warning">{t('paused')}</Chip>
               </span>
             )}
@@ -125,13 +125,13 @@ export function JobCard({
           <div className="flex flex-wrap items-center gap-1.5 mt-2">
             <Chip icon={ClockIcon}>{schedule}</Chip>
             {job.nextRunAt && (
-              <span title={formatDateTimeFull(job.nextRunAt)}>
+              <span title={job.nextRunAt}>
                 <Chip icon={ForwardIcon}>
                   {t('nextRun')}: {formatDateTimeShort(job.nextRunAt)}
                 </Chip>
               </span>
             )}
-            <span title={formatDateTimeFull(job.createdAt)}>
+            <span title={job.createdAt}>
               <Chip icon={CalendarDaysIcon}>
                 {t('createdLabel')}: {formatDateTimeShort(job.createdAt)}
               </Chip>

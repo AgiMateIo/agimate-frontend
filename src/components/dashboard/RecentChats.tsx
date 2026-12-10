@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { allAgentsOptions } from '@/queries/agents';
 import { webchatSessionsOptions } from '@/queries/webchat';
-import { formatDateTimeFull, formatDateTimeShort } from '@/utils/date';
+import { formatDateTimeShort } from '@/utils/date';
 import { Placeholder } from '@/components/ui/Placeholder';
 import { UnreadBadge } from '@/components/ui/UnreadBadge';
 
@@ -76,7 +76,7 @@ export default function RecentChats() {
                 <UnreadBadge count={session.unreadCount} />
                 <span
                   className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted"
-                  title={formatDateTimeFull(session.lastActivityAt)}
+                  title={session.lastActivityAt}
                 >
                   {formatDateTimeShort(session.lastActivityAt)}
                 </span>

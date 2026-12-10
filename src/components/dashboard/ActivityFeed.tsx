@@ -8,7 +8,7 @@ import { STATUS_BADGE, getRowStatus } from '@/components/connectors/toolCallStat
 import { Link } from '@/i18n/navigation';
 import { allAgentsOptions } from '@/queries/agents';
 import { useActivityFeed } from '@/queries/dashboard';
-import { formatDateTimeFull, formatDateTimeShort } from '@/utils/date';
+import { formatDateTimeShort } from '@/utils/date';
 import { Placeholder } from '@/components/ui/Placeholder';
 
 export default function ActivityFeed({
@@ -60,7 +60,7 @@ export default function ActivityFeed({
               <li key={log.id} className="flex items-center gap-3 px-1 py-2">
                 <span
                   className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted"
-                  title={formatDateTimeFull(log.createdAt)}
+                  title={log.createdAt}
                 >
                   {formatDateTimeShort(log.createdAt)}
                 </span>

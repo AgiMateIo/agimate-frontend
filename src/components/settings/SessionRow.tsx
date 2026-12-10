@@ -63,7 +63,7 @@ export default function SessionRow({ session, isCurrent, onRevoke }: SessionRowP
           </div>
 
           <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
-            <span title={formatDateTimeFull(session.lastSeenAt)}>
+            <span title={session.lastSeenAt}>
               {t('sessions.lastSeen', { value: formatDate(session.lastSeenAt, localeMap[locale], {
                 day: 'numeric',
                 month: 'short',
@@ -71,7 +71,7 @@ export default function SessionRow({ session, isCurrent, onRevoke }: SessionRowP
                 minute: '2-digit',
               }) })}
             </span>
-            <span title={formatDateTimeFull(session.createdAt)}>
+            <span title={session.createdAt}>
               {t('sessions.signedIn', { value: formatDate(session.createdAt, localeMap[locale]) })}
             </span>
             {/* Only the app can subscribe to notifications, so on a browser row
@@ -114,7 +114,7 @@ export default function SessionRow({ session, isCurrent, onRevoke }: SessionRowP
                         {/* A masked prefix, never the token — it goes nowhere
                             from here and is shown only as a technical detail. */}
                         <span className="font-mono text-muted">{push.maskedToken}</span>
-                        <span className="text-muted">{formatDateTimeFull(push.lastSeenAt)}</span>
+                        <span className="text-muted" title={push.lastSeenAt}>{formatDateTimeFull(push.lastSeenAt)}</span>
                       </div>
                     ))}
                   </dd>

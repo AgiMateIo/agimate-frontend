@@ -15,7 +15,7 @@ import type {
   UsageResetResponse,
   UsageWindowKind,
 } from '@/types';
-import { formatUtcMoment } from '@/utils/date';
+import { formatLocalMoment } from '@/utils/date';
 import { getErrorMessage } from '@/utils/error';
 
 const WINDOWS: UsageWindowKind[] = ['FIVE_HOURS', 'WEEK'];
@@ -160,12 +160,14 @@ export default function ResetWindowModal({
 
         {outcome && outcome.response.applied && (
           <Alert variant="success">
-            {t('resetApplied', {
-              moment:
-                outcome.response.resetsAt !== null
-                  ? formatUtcMoment(outcome.response.resetsAt, bcp47)
-                  : '…',
-            })}
+            <span title={outcome.response.resetsAt ?? undefined}>
+              {t('resetApplied', {
+                moment:
+                  outcome.response.resetsAt !== null
+                    ? formatLocalMoment(outcome.response.resetsAt, bcp47)
+                    : '…',
+              })}
+            </span>
           </Alert>
         )}
 

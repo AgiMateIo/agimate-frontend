@@ -16,7 +16,7 @@ import { usePagedLogsQuery } from '@/queries/logs';
 import { connectionsListOptions } from '@/queries/connections';
 import { agentConnectionsOptions } from '@/queries/agents';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { formatDateTimeFull, formatDateTimeShort } from '@/utils/date';
+import { formatDateTimeShort } from '@/utils/date';
 import { Placeholder } from '@/components/ui/Placeholder';
 import { useIdSet } from '@/hooks/useIdSet';
 
@@ -268,7 +268,7 @@ export default function ToolUseLogsTab({
                   return (
                     <tr key={log.id} className={`border-b border-border last:border-b-0 transition-colors ${rowColor}`}>
                       <td className="py-3 px-4">
-                        <span className="text-sm text-muted" title={formatDateTimeFull(log.createdAt)}>
+                        <span className="text-sm text-muted" title={log.createdAt}>
                           {formatDateTimeShort(log.createdAt)}
                         </span>
                       </td>

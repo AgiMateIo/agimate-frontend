@@ -9,7 +9,7 @@ import {
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { Link } from '@/i18n/navigation';
 import type { AttentionKind, AttentionSignal } from '@/queries/dashboard';
-import { formatDateTimeFull, formatDateTimeShort } from '@/utils/date';
+import { formatDateTimeShort } from '@/utils/date';
 
 type LabelKey =
   | 'attentionJobsFailed'
@@ -64,7 +64,7 @@ function SignalRow({ signal }: { signal: AttentionSignal }) {
           {signal.latestAt && (
             <span
               className="text-xs text-muted"
-              title={formatDateTimeFull(signal.latestAt)}
+              title={signal.latestAt}
             >
               {formatDateTimeShort(signal.latestAt)}
             </span>

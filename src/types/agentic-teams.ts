@@ -4,8 +4,8 @@ export interface AgenticTeam {
   // Clearable, and cleared by sending `""` — so a description that was wiped
   // comes back as null, not as an empty string.
   description: string | null;
-  createdAt: string;   // yyyy-MM-dd'T'HH:mm:ss
-  updatedAt: string;   // yyyy-MM-dd'T'HH:mm:ss
+  createdAt: string;   // yyyy-MM-dd'T'HH:mm:ss, UTC without a zone
+  updatedAt: string;   // yyyy-MM-dd'T'HH:mm:ss, UTC without a zone
 }
 
 export interface CreateAgenticTeamRequest {

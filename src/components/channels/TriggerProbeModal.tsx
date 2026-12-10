@@ -165,7 +165,11 @@ export function TriggerProbeModal({ onClose, onCaptured }: TriggerProbeModalProp
             <Alert variant="success">{t('probeSuccess')}</Alert>
             <div className="space-y-2 rounded-lg border border-border p-3">
               <DetailRow label={t('probeConnectorLabel')} value={match.connectorCode} mono />
-              <DetailRow label={t('probeOccurredAtLabel')} value={formatDateTimeFull(match.occurredAt)} />
+              <DetailRow
+                label={t('probeOccurredAtLabel')}
+                value={formatDateTimeFull(match.occurredAt)}
+                title={match.occurredAt}
+              />
               <div className="space-y-1">
                 <div className="text-xs text-muted">{t('probePayloadLabel')}</div>
                 <pre className="max-h-48 overflow-auto text-xs font-mono bg-surface-secondary border border-border rounded-lg p-3 whitespace-pre-wrap break-all">
@@ -205,11 +209,23 @@ export function TriggerProbeModal({ onClose, onCaptured }: TriggerProbeModalProp
   );
 }
 
-function DetailRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+function DetailRow({
+  label,
+  value,
+  mono,
+  title,
+}: {
+  label: string;
+  value: string;
+  mono?: boolean;
+  title?: string;
+}) {
   return (
     <div className="flex items-baseline gap-2 text-xs">
       <span className="text-muted w-28 shrink-0">{label}</span>
-      <span className={`text-foreground break-all ${mono ? 'font-mono' : ''}`}>{value}</span>
+      <span className={`text-foreground break-all ${mono ? 'font-mono' : ''}`} title={title}>
+        {value}
+      </span>
     </div>
   );
 }

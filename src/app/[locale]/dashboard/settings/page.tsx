@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { localeMap } from '@/i18n/routing';
 import { useUser } from '@/contexts/UserContext';
 import { UserIcon } from '@heroicons/react/24/outline';
+import { parseUtcDate } from '@/utils/date';
 import ReferralCard from '@/components/referral/ReferralCard';
 import AuthMethodsCard from '@/components/settings/AuthMethodsCard';
 import SessionsCard from '@/components/settings/SessionsCard';
@@ -27,7 +28,7 @@ export default function SettingsPage() {
         {
           label: t('profile.memberSince'),
           value: user?.createdAt
-            ? new Date(user.createdAt).toLocaleDateString(bcp47Locale)
+            ? parseUtcDate(user.createdAt).toLocaleDateString(bcp47Locale)
             : t('profile.unknown'),
         },
       ],

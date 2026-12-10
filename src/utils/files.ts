@@ -1,3 +1,5 @@
+import { parseUtcDate } from '@/utils/date';
+
 // Human-readable byte size (e.g. "384 KB", "1.2 MB").
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
@@ -64,7 +66,7 @@ export interface FileExpiry {
 // It has to stay visible: files vanishing on schedule otherwise read as data
 // loss.
 export function getFileExpiry(expiresAt: string, now: number = Date.now()): FileExpiry {
-  const at = new Date(expiresAt.replace(' ', 'T')).getTime();
+  const at = parseUtcDate(expiresAt).getTime();
   const left = at - now;
   if (Number.isNaN(at) || left <= 0) return { stage: 'expired', count: 0, urgent: true };
   if (left < HOUR_MS) return { stage: 'withinHour', count: 0, urgent: true };

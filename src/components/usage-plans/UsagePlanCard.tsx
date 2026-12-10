@@ -5,7 +5,7 @@ import { Chip } from '@/components/ui/Chip';
 import { localeMap } from '@/i18n/routing';
 import type { UsagePlanOverview, UsagePlanWindow, UsageWindowKind } from '@/types';
 import { formatPercent, formatPoints, mergeBreakdown } from '@/utils/usage';
-import { formatUtcMoment } from '@/utils/date';
+import { formatLocalMoment } from '@/utils/date';
 import { UsageShareBar } from './UsageShareBar';
 
 const WINDOW_LABEL_KEY = {
@@ -86,10 +86,10 @@ function PlanWindow({
             })}
           </div>
 
-          <div className="text-xs text-muted">
+          <div className="text-xs text-muted" title={window.resetAt ?? undefined}>
             {window.resetAt === null
               ? t('windowNotStarted')
-              : t('resetsAt', { moment: formatUtcMoment(window.resetAt, bcp47) })}
+              : t('resetsAt', { moment: formatLocalMoment(window.resetAt, bcp47) })}
           </div>
 
           {window.percentOfLimit > 100 && (

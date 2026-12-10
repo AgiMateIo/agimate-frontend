@@ -190,7 +190,11 @@ function RunSummary({ run, runsHref }: { run: RunResponse; runsHref: string }) {
           ) : (
             <span>{t('steeredIntoUnknown')}</span>
           )}
-          {run.steeredAt && <span>{t('steeredAtSuffix', { at: formatDateTimeFull(run.steeredAt) })}</span>}
+          {run.steeredAt && (
+            <span title={run.steeredAt}>
+              {t('steeredAtSuffix', { at: formatDateTimeFull(run.steeredAt) })}
+            </span>
+          )}
         </div>
       )}
 
@@ -199,18 +203,22 @@ function RunSummary({ run, runsHref }: { run: RunResponse; runsHref: string }) {
       <dl className="grid gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
         <div className="flex gap-2">
           <dt className="text-muted">{t('createdAt')}</dt>
-          <dd className="text-foreground">{formatDateTimeFull(run.createdAt)}</dd>
+          <dd className="text-foreground" title={run.createdAt}>
+            {formatDateTimeFull(run.createdAt)}
+          </dd>
         </div>
         <div className="flex gap-2">
           <dt className="text-muted">{t('lastActivityAt')}</dt>
-          <dd className="text-foreground">
+          <dd className="text-foreground" title={run.lastActivityAt ?? undefined}>
             {run.lastActivityAt ? formatDateTimeFull(run.lastActivityAt) : '—'}
           </dd>
         </div>
         {run.occurredAt && (
           <div className="flex gap-2">
             <dt className="text-muted">{t('occurredAt')}</dt>
-            <dd className="text-foreground">{formatDateTimeFull(run.occurredAt)}</dd>
+            <dd className="text-foreground" title={run.occurredAt}>
+              {formatDateTimeFull(run.occurredAt)}
+            </dd>
           </div>
         )}
         <div className="flex gap-2 min-w-0">

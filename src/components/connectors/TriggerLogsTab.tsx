@@ -10,7 +10,7 @@ import { RefreshControls } from '@/components/ui/RefreshControls';
 import { Pagination } from '@/components/ui/Pagination';
 import { usePagedLogsQuery } from '@/queries/logs';
 import { connectionsListOptions } from '@/queries/connections';
-import { formatDateTimeFull, formatDateTimeShort } from '@/utils/date';
+import { formatDateTimeShort } from '@/utils/date';
 import { Placeholder } from '@/components/ui/Placeholder';
 import { useIdSet } from '@/hooks/useIdSet';
 
@@ -152,10 +152,10 @@ export default function TriggerLogsTab() {
             return (
             <tr key={log.id} className="border-b border-border last:border-b-0 hover:bg-surface-secondary transition-colors">
               <td className="py-3 px-4">
-                <span className="text-sm text-muted" title={formatDateTimeFull(log.occurredAt)}>
+                <span className="text-sm text-muted" title={log.occurredAt}>
                   {formatDateTimeShort(log.occurredAt)}
                 </span>
-                <div className="text-xs text-muted/60" title={formatDateTimeFull(log.createdAt)}>
+                <div className="text-xs text-muted/60" title={log.createdAt}>
                   {formatDateTimeShort(log.createdAt)}
                 </div>
               </td>

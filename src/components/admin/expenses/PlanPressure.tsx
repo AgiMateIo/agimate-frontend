@@ -11,7 +11,7 @@ import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { localeMap } from '@/i18n/routing';
 import { useAdminUsagePlansListQuery } from '@/queries/usage-plans';
 import { usePlanPressureQuery } from '@/queries/usage-analytics';
-import { formatUtcMoment } from '@/utils/date';
+import { formatLocalMoment } from '@/utils/date';
 import { shortId } from '@/utils/id';
 import { formatPoints } from '@/utils/usage';
 import {
@@ -132,8 +132,11 @@ function PlanPressureView({ planId, from, to }: { planId: string; from: string; 
           <Chip strong>{data.code}</Chip>
           <span className="text-sm font-medium text-foreground">{data.name}</span>
         </div>
-        <p className="mt-1 text-xs tabular-nums text-muted">
-          {formatUtcMoment(data.from, bcp47)} – {formatUtcMoment(data.to, bcp47)} UTC
+        <p
+          className="mt-1 text-xs tabular-nums text-muted"
+          title={`${data.from} – ${data.to}`}
+        >
+          {formatLocalMoment(data.from, bcp47)} – {formatLocalMoment(data.to, bcp47)}
         </p>
       </div>
 

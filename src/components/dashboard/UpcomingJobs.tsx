@@ -10,7 +10,7 @@ import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { Link } from '@/i18n/navigation';
 import { useUpcomingJobs } from '@/queries/dashboard';
 import type { ConnectorJobType } from '@/types';
-import { formatDateTimeFull, formatDateTimeShort } from '@/utils/date';
+import { formatDateTimeShort } from '@/utils/date';
 import { Placeholder } from '@/components/ui/Placeholder';
 
 // Same icon per schedule kind as the connector-jobs cards.
@@ -66,7 +66,7 @@ export default function UpcomingJobs({
                 </span>
                 <span
                   className="shrink-0 whitespace-nowrap text-xs tabular-nums text-muted"
-                  title={job.nextRunAt ? formatDateTimeFull(job.nextRunAt) : undefined}
+                  title={job.nextRunAt ?? undefined}
                 >
                   {job.nextRunAt ? formatDateTimeShort(job.nextRunAt) : '—'}
                 </span>

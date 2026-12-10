@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { Pagination } from '@/components/ui/Pagination';
 import { useRunTurnsQuery } from '@/queries/runs';
-import { formatDateTimeShort, formatDateTimeFull } from '@/utils/date';
+import { formatDateTimeShort } from '@/utils/date';
 import { getErrorMessage } from '@/utils/error';
 import type { RunTurnResponse } from '@/types';
 import { Placeholder } from '@/components/ui/Placeholder';
@@ -67,7 +67,7 @@ function TurnRow({ turn }: { turn: RunTurnResponse }) {
       <td
         className="py-2.5 text-right text-xs whitespace-nowrap text-muted/70"
         title={[
-          formatDateTimeFull(turn.createdAt),
+          turn.createdAt,
           turn.finishReason && t('finishReason', { reason: turn.finishReason }),
           turn.callId && `callId: ${turn.callId}`,
         ]

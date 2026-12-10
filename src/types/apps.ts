@@ -123,5 +123,5 @@ export interface TriggerLog {
 // the frontend keeps `code` + `issuedAt` and polls /probe/match until it surfaces.
 export interface TriggerLogProbeResponse {
   code: string;     // agm-probe-(block|pass)-[a-z0-9]{10}
-  issuedAt: string; // LocalDateTime ISO (yyyy-MM-dd'T'HH:mm:ss), no timezone
+  issuedAt: string; // LocalDateTime ISO (yyyy-MM-dd'T'HH:mm:ss), UTC without a zone
 }

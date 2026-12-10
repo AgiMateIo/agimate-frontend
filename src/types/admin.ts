@@ -17,7 +17,7 @@ export interface AdminUserResponse {
   // Id of the user whose referral link this account was created with, or null.
   // Set once, at creation — an existing account is never re-attributed.
   referredBy: string | null;
-  // Backend format "yyyy-MM-dd HH:mm:ss", server time without a zone.
+  // Backend format "yyyy-MM-dd HH:mm:ss", UTC without a zone.
   createdAt: string;
   updatedAt: string;
 }

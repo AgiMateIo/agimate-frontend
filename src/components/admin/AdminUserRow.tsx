@@ -12,7 +12,7 @@ import { Link } from '@/i18n/navigation';
 import { localeMap } from '@/i18n/routing';
 import { useUpdateUserRoleMutation } from '@/queries/admin';
 import type { AdminUserResponse, UserRole } from '@/types';
-import { formatDate, formatDateTimeFull } from '@/utils/date';
+import { formatDate } from '@/utils/date';
 import { getErrorMessage } from '@/utils/error';
 import AdminPlanPanel from './usage-plans/AdminPlanPanel';
 
@@ -106,7 +106,7 @@ export default function AdminUserRow({
         </td>
         <td
           className="py-3 px-4 align-top text-sm text-muted whitespace-nowrap"
-          title={formatDateTimeFull(user.createdAt)}
+          title={user.createdAt}
         >
           {formatDate(user.createdAt, localeMap[locale], DATE_OPTIONS)}
         </td>

@@ -34,8 +34,9 @@ export interface UserFileResponse {
   // The conversation the file belongs to, when it has one. Navigation, not
   // access — a file is reachable by id regardless.
   sessionId?: string | null;
+  // UTC without an offset, like every backend timestamp.
   createdAt: string;
-  // Automatic deletion moment. Retention depends on where the file came from:
+  // Automatic deletion moment (UTC). Retention depends on where the file came from:
   // 90 days for what a person uploaded, 7 for what a connector produced (a
   // screenshot, a generated image, an export). Cannot be extended from the UI,
   // so the remaining time has to stay visible — and an `agf_` out of old
