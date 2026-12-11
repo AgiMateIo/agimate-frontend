@@ -1999,6 +1999,7 @@
     "role_ADMIN": "Администратор",
     "columnUser": "Пользователь",
     "columnRole": "Роль",
+    "columnLastSeenAt": "Последняя активность",
     "columnCreatedAt": "Регистрация",
     "rowsPerPage": "Строк на странице",
     "usersTotal": "{count, plural, one {# пользователь} few {# пользователя} many {# пользователей} other {# пользователя}}",

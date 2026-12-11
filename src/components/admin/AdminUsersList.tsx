@@ -54,6 +54,9 @@ export default function AdminUsersList({
               <th className="text-left py-3 px-4 text-sm font-medium text-muted w-32">
                 {t('columnRole')}
               </th>
+              <th className="text-left py-3 px-4 text-sm font-medium text-muted w-44 whitespace-nowrap">
+                {t('columnLastSeenAt')}
+              </th>
               <th className="text-left py-3 px-4 text-sm font-medium text-muted w-40 whitespace-nowrap">
                 {t('columnCreatedAt')}
               </th>

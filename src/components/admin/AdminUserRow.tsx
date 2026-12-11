@@ -32,6 +32,14 @@ const DATE_OPTIONS: Intl.DateTimeFormatOptions = {
   year: 'numeric',
 };
 
+// Activity sits on a much shorter timescale than registration, so the hour
+// matters here while the date still keeps a dormant account unambiguous.
+const LAST_SEEN_OPTIONS: Intl.DateTimeFormatOptions = {
+  ...DATE_OPTIONS,
+  hour: '2-digit',
+  minute: '2-digit',
+};
+
 export default function AdminUserRow({
   user,
   expanded,
@@ -106,6 +114,14 @@ export default function AdminUserRow({
         </td>
         <td
           className="py-3 px-4 align-top text-sm text-muted whitespace-nowrap"
+          title={user.lastSeenAt ?? undefined}
+        >
+          {user.lastSeenAt
+            ? formatDate(user.lastSeenAt, localeMap[locale], LAST_SEEN_OPTIONS)
+            : '—'}
+        </td>
+        <td
+          className="py-3 px-4 align-top text-sm text-muted whitespace-nowrap"
           title={user.createdAt}
         >
           {formatDate(user.createdAt, localeMap[locale], DATE_OPTIONS)}
@@ -125,7 +141,7 @@ export default function AdminUserRow({
 
       {expanded && (
         <tr className="border-b border-border last:border-b-0 bg-surface-secondary/30">
-          <td colSpan={5} className="px-4 py-4">
+          <td colSpan={6} className="px-4 py-4">
             <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
               <form onSubmit={submitRole} className="space-y-3">
                 <div className="text-sm font-medium text-foreground">{t('changeRoleTitle')}</div>

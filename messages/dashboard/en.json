@@ -1999,6 +1999,7 @@
     "role_ADMIN": "Admin",
     "columnUser": "User",
     "columnRole": "Role",
+    "columnLastSeenAt": "Last activity",
     "columnCreatedAt": "Registered",
     "rowsPerPage": "Rows per page",
     "usersTotal": "{count, plural, one {# user} other {# users}}",
