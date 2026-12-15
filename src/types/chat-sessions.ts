@@ -13,6 +13,14 @@ export type ChatDirection = 'USER' | 'AGENT';
 // null on USER messages; AGENT messages carry the stream kind.
 export type ChatStream = 'progress' | 'answer' | 'error';
 
+// Machine-readable descriptor of an error message (`stream === 'error'`).
+// `code` is an open `area.event` vocabulary; `params` is flat strings (ids and
+// timestamps), never display text — `text` stays the fallback rendering.
+export interface MessageError {
+  code: string;
+  params: Record<string, string>;
+}
+
 // How to render an attachment part.
 export type ChatPartType = 'image' | 'video' | 'audio' | 'file';
 
@@ -128,6 +136,8 @@ export interface ChatSessionMessageResponse {
   // backend, another line); [] — resolved, no call of this line is in the
   // journal. Can be shorter than `toolCallIds`: join by id, never by index.
   toolCalls?: SessionToolCallDescriptor[] | null;
+  // Null/absent on everything but an error message (old backend included).
+  error?: MessageError | null;
   createdAt: string;
 }
 

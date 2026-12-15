@@ -222,7 +222,12 @@
     "fileVersion": "version {version}",
     "starterFromSkill": "from the {skill} skill",
     "hideStarter": "Hide this suggestion",
-    "moreStarters": "{count, plural, one {# more suggestion} other {# more suggestions}}"
+    "moreStarters": "{count, plural, one {# more suggestion} other {# more suggestions}}",
+    "quotaReset": "The limit resets at {moment}",
+    "quotaResetFiveHours": "The 5-hour limit resets at {moment}",
+    "quotaResetWeek": "The weekly limit resets at {moment}",
+    "quotaCapNote": "The rest of your plan is still available",
+    "quotaAction": "View plans"
   },
   "Files": {
     "title": "My files",

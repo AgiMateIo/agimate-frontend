@@ -10,6 +10,7 @@ import type {
   ChatSessionMessageResponse,
   ChatPart,
   ChatStream,
+  MessageError,
 } from '@/types';
 
 const PAGE_SIZE = 50;
@@ -22,6 +23,7 @@ export interface ThreadMessage {
   text: string; // trimmed; normalized to '' for attachment-only messages (wire sends null)
   parts: ChatPart[]; // attachments (normalized to [] when the wire field is null)
   toolCallIds: string[]; // calls a progress line names; [] on everything else
+  error: MessageError | null; // structured error descriptor; null on non-errors
   // Resolved descriptors from history; absent on live lines — webchat.message
   // carries ids only, and the descriptors arrive with session.tool_call.
   // Present-but-null still means "the backend knows the field".
@@ -50,6 +52,7 @@ const fromHistory = (m: ChatSessionMessageResponse): ThreadMessage => ({
   text: normalizeText(m.text),
   parts: m.parts ?? [],
   toolCallIds: m.toolCallIds ?? [],
+  error: m.error ?? null,
   // Keep "absent" distinct from "present but null": the first is an old
   // backend, the second a resolved line with no journal entries.
   ...(m.toolCalls !== undefined ? { toolCalls: m.toolCalls } : {}),
@@ -66,6 +69,7 @@ const fromEvent = (p: WebchatMessagePayload): ThreadMessage => ({
   text: normalizeText(p.text),
   parts: p.parts ?? [],
   toolCallIds: p.toolCallIds ?? [],
+  error: p.error ?? null,
   live: true,
   createdAt: p.createdAt,
   pending: false,
@@ -307,6 +311,7 @@ export function useWebchatThread(sessionId: string | null, running = false) {
           text: trimmed,
           parts,
           toolCallIds: [],
+          error: null,
           live: false,
           createdAt: new Date().toISOString(),
           pending: true,

@@ -222,7 +222,12 @@
     "fileVersion": "версия {version}",
     "starterFromSkill": "из навыка «{skill}»",
     "hideStarter": "Скрыть подсказку",
-    "moreStarters": "{count, plural, one {Ещё # подсказка} few {Ещё # подсказки} many {Ещё # подсказок} other {Ещё # подсказки}}"
+    "moreStarters": "{count, plural, one {Ещё # подсказка} few {Ещё # подсказки} many {Ещё # подсказок} other {Ещё # подсказки}}",
+    "quotaReset": "Лимит сбросится {moment}",
+    "quotaResetFiveHours": "Пятичасовой лимит сбросится {moment}",
+    "quotaResetWeek": "Недельный лимит сбросится {moment}",
+    "quotaCapNote": "Остальная часть плана доступна",
+    "quotaAction": "Перейти к тарифам"
   },
   "Files": {
     "title": "Мои файлы",

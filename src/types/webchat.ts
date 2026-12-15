@@ -3,7 +3,7 @@
 // history, read pointer, close, rename) is not webchat's any more: it lives in
 // `./chat-sessions` under `/manage/sessions`, one resource for every channel.
 
-import type { ChatDirection, ChatLastMessage, ChatPart, ChatStream } from './chat-sessions';
+import type { ChatDirection, ChatLastMessage, ChatPart, ChatStream, MessageError } from './chat-sessions';
 
 // A row of GET /manage/webchat/contacts/ and the `webchat.agent.updated` payload.
 // `unreadCount` is the server's total across the agent's chats — never sum it locally.
@@ -36,6 +36,8 @@ export interface WebchatMessagePayload {
   parts: ChatPart[] | null;
   // Ids of the tool calls a TOOL_CALL progress line names; null on other lines.
   toolCallIds?: string[] | null;
+  // Null/absent on everything but an error message (old backend included).
+  error?: MessageError | null;
   createdAt: string;
 }
 

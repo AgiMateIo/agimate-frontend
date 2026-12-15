@@ -10,6 +10,7 @@ import { getErrorMessage } from '@/utils/error';
 import { parseErrandRequest } from '@/utils/errand';
 import { ErrandRequestCard } from './ErrandRequestCard';
 import InlineToolCalls from './InlineToolCalls';
+import MessageErrorAction from './MessageErrorAction';
 import { useInlineToolViews } from './useInlineToolViews';
 
 // The read-only history of one conversation, whatever carries it: a messenger
@@ -136,22 +137,30 @@ export default function SessionTranscript({
               // gave it. `text` is null on a message that was only attachments,
               // which this view has no way to show yet.
               const outgoing = m.direction === 'AGENT';
+              const isError = m.stream === 'error';
               return (
                 <div key={m.id}>
                   <div className={`flex ${outgoing ? 'justify-end' : 'justify-start'}`}>
                     <div
                       className={`max-w-[80%] rounded-lg px-3 py-2 ${
-                        outgoing
+                        outgoing && !isError
                           ? 'bg-accent text-accent-foreground'
-                          : 'bg-surface-secondary text-foreground'
+                          : isError
+                            ? 'bg-error/10 text-error border border-error/30'
+                            : 'bg-surface-secondary text-foreground'
                       }`}
                     >
                       <div className="text-sm whitespace-pre-wrap break-words">
                         {m.text ?? t('messageAttachmentOnly')}
                       </div>
+                      {isError && <MessageErrorAction error={m.error} />}
                       <div
                         className={`mt-1 text-[10px] ${
-                          outgoing ? 'text-accent-foreground/70' : 'text-muted'
+                          isError
+                            ? 'text-error/70'
+                            : outgoing
+                              ? 'text-accent-foreground/70'
+                              : 'text-muted'
                         }`}
                       >
                         {formatDate(m.createdAt, locale)}

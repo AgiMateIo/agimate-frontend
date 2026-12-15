@@ -35,6 +35,7 @@ import { useAgentStartersQuery, useHideAgentStarterMutation } from '@/queries/ag
 import { useWebchatThread, ThreadMessage } from './useWebchatThread';
 import { useInlineToolViews } from '@/components/sessions/useInlineToolViews';
 import InlineToolCalls from '@/components/sessions/InlineToolCalls';
+import MessageErrorAction from '@/components/sessions/MessageErrorAction';
 import { ChatMessageText } from './ChatMessageText';
 import { ChatMessageAttachments, type RefreshParts } from './ChatMessageAttachments';
 import { ComposerAttachments } from './ComposerAttachments';
@@ -105,6 +106,7 @@ function MessageRow({
             <ChatMessageText text={message.text} />
           </div>
         )}
+        {isError && <MessageErrorAction error={message.error} />}
         {message.parts.length > 0 && (
           <div className={message.text ? 'mt-2' : ''}>
             <ChatMessageAttachments
