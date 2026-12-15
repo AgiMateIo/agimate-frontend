@@ -20,6 +20,7 @@ const PRIVATE_PATHS = [
   '/logout',
   '/connections',
   '/agent-view',
+  '/plans/checkout',
 ];
 
 // Locale-less by construction, so it stays out of the per-locale flatMap below:

@@ -45,6 +45,7 @@ const PRIVATE_PREFIXES = [
   '/llm-providers',
   '/mcp',
   '/agent-view',
+  '/plans/checkout',
 ];
 
 function isPrivatePath(pathname: string): boolean {

@@ -1,42 +1,32 @@
 'use client';
 
-import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { usePrimaryHref } from '@/contexts/PrimaryOriginContext';
 import { useUser } from '@/contexts/UserContext';
 import { useOwnUsagePlanQuery, usePublicUsagePlansQuery } from '@/queries/usage-plans';
-import { UsagePlanCard } from '@/components/usage-plans/UsagePlanCard';
-import PlanPurchaseModal from '@/components/plans/PlanPurchaseModal';
 import LandingHeader from '@/components/landing/LandingHeader';
 import LandingBackground from '@/components/landing/LandingBackground';
 import LandingFooter from '@/components/landing/LandingFooter';
 import { Button } from '@/components/ui/Button';
+import {
+  PLAN_CATALOG,
+  POPULAR_CODE,
+  isCatalogCode,
+  planTierOf,
+  type PlanCatalogCode,
+} from '@/utils/plans';
 import { ArrowRightIcon, CheckIcon } from '@heroicons/react/24/outline';
-import type { PublicUsagePlan, UsagePlanOverview } from '@/types';
+import type { PublicUsagePlan } from '@/types';
 
-// Frontend catalogue keyed by the backend plan `code`: prices, copy and card
-// order live here; availability and plan ids come from GET /public/plans/.
-const PLAN_CATALOG = ['free', 'plus', 'pro'] as const;
-type PlanCatalogCode = (typeof PLAN_CATALOG)[number];
-const POPULAR_CODE: PlanCatalogCode = 'plus';
 const warnedUnknownCodes = new Set<string>();
 
 const HERO_CTA_CLASS =
   'inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-7 py-3.5 font-medium text-accent-foreground shadow-lg shadow-accent/25 transition-colors hover:bg-accent/90';
-const CTA_LINK_CLASS =
-  'inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 font-medium text-accent-foreground transition-colors hover:bg-accent/90';
-
-function isCatalogCode(code: string): code is PlanCatalogCode {
-  return (PLAN_CATALOG as readonly string[]).includes(code);
-}
-
-function tierOf(overview: UsagePlanOverview | undefined): PlanCatalogCode | null {
-  if (!overview) return null;
-  if (overview.plan.source === 'FREE') return 'free';
-  const code = overview.plan.code.toLowerCase();
-  return isCatalogCode(code) ? code : null;
-}
+const CTA_LINK_BASE =
+  'inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 font-medium transition-colors';
+const CTA_LINK_CLASS = `${CTA_LINK_BASE} bg-accent text-accent-foreground hover:bg-accent/90`;
+const CTA_OUTLINE_LINK_CLASS = `${CTA_LINK_BASE} border border-border text-foreground hover:bg-surface-secondary`;
 
 export default function PlansPage() {
   const t = useTranslations('PlansPage');
@@ -45,11 +35,11 @@ export default function PlansPage() {
   const { user, loading } = useUser();
   const plan = useOwnUsagePlanQuery(user?.id);
   const publicPlans = usePublicUsagePlansQuery();
-  const currentTier = tierOf(plan.data);
-  const registerHref = usePrimaryHref('/register');
+  const currentTier = planTierOf(plan.data);
+  const registerHref = usePrimaryHref('/login', { mode: 'register' });
   const dashboardHref = usePrimaryHref('/dashboard');
-  const loginHref = usePrimaryHref('/login', { next: '/plans' });
-  const [purchase, setPurchase] = useState<{ code: PlanCatalogCode; plan: PublicUsagePlan } | null>(null);
+  const plusLoginHref = usePrimaryHref('/login', { next: '/plans/checkout?plan=plus' });
+  const proLoginHref = usePrimaryHref('/login', { next: '/plans/checkout?plan=pro' });
 
   // Paid plans must be present in both the backend list and the frontend
   // catalogue; free is a system plan the backend never lists, so it always
@@ -116,7 +106,11 @@ export default function PlansPage() {
         ) : user && plan.data ? (
           <section className="mx-auto max-w-3xl px-4 pb-10 sm:px-6 sm:pb-12">
             <h2 className="mb-3 font-semibold text-foreground">{t('pricing.currentPlanTitle')}</h2>
-            <UsagePlanCard overview={plan.data} density="compact" />
+            <div className="rounded-xl border border-border bg-surface p-4 text-sm">
+              <span className="font-medium text-foreground">
+                {tUsagePlan('planLabel', { name: plan.data.plan.name })}
+              </span>
+            </div>
           </section>
         ) : user && plan.isError ? (
           <section className="mx-auto max-w-3xl px-4 pb-10 sm:px-6 sm:pb-12">
@@ -189,17 +183,19 @@ export default function PlansPage() {
                         </Link>
                       )
                     ) : !user ? (
-                      <Link href={loginHref} className={CTA_LINK_CLASS}>
+                      <Link
+                        href={code === 'plus' ? plusLoginHref : proLoginHref}
+                        className={CTA_LINK_CLASS}
+                      >
                         {t('pricing.signInToPay')}
                       </Link>
                     ) : (
-                      <Button
-                        variant={highlighted ? 'primary' : 'outline'}
-                        className="w-full"
-                        onClick={() => backendPlan && setPurchase({ code, plan: backendPlan })}
+                      <Link
+                        href={`/plans/checkout?plan=${code}`}
+                        className={highlighted ? CTA_LINK_CLASS : CTA_OUTLINE_LINK_CLASS}
                       >
                         {t('pricing.pay')}
-                      </Button>
+                      </Link>
                     )}
                   </div>
                   <ul className="mt-6 space-y-2.5 text-sm">
@@ -240,16 +236,6 @@ export default function PlansPage() {
         </section>
       </main>
       <LandingFooter />
-
-      {purchase && (
-        <PlanPurchaseModal
-          plan={purchase.plan}
-          name={planLabel(purchase.code, purchase.plan)}
-          price={t(`tiers.${purchase.code}.price`)}
-          userId={user?.id ?? ''}
-          onClose={() => setPurchase(null)}
-        />
-      )}
     </div>
   );
 }

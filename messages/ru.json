@@ -1893,7 +1893,8 @@
       "title": "Тарифы — AgiMate",
       "description": "Тарифы AgiMate: начните бесплатно и растите на Plus или Pro. Понятные лимиты на агентов, модели и инструменты.",
       "ogTitle": "Тарифы AgiMate",
-      "ogDescription": "Free, Plus и Pro — выберите тариф для своих агентов."
+      "ogDescription": "Free, Plus и Pro — выберите тариф для своих агентов.",
+      "checkoutTitle": "Оплата тарифа — AgiMate"
     },
     "hero": {
       "title": "Выберите тариф",
@@ -1947,16 +1948,30 @@
         ]
       }
     },
+    "checkout": {
+      "backToPlans": "Все тарифы",
+      "title": "Оформление тарифа",
+      "subtitle": "Выберите удобный способ оплаты и подтвердите заказ.",
+      "steps": {
+        "plan": "Тариф",
+        "payment": "Оплата",
+        "done": "Готово"
+      },
+      "summaryTitle": "Ваш заказ",
+      "total": "Итого",
+      "accountLabel": "Аккаунт",
+      "openDashboard": "Открыть дашборд"
+    },
     "purchase": {
-      "title": "Оплата тарифа {name}",
-      "planLine": "{name} · {price} {period}",
       "methodTitle": "Способ оплаты",
-      "methodCard": "Банковская карта",
       "methodSbp": "СБП",
+      "methodSbpHint": "По QR-коду или в приложении банка, без ввода карты",
+      "methodSbpBadge": "Популярно",
+      "methodCard": "Банковская карта",
+      "methodCardHint": "«Мир», Visa или Mastercard",
       "pay": "Оплатить {price}",
       "successTitle": "Тариф активирован",
       "successText": "Платные тарифы пока недоступны — мы подарили вам тариф «{name}» на 30 дней. Спасибо, что помогаете тестировать AgiMate!",
-      "close": "Понятно",
       "errorGeneric": "Не удалось оформить тариф. Попробуйте ещё раз.",
       "errorPlanUnavailable": "План больше недоступен — список тарифов обновлён.",
       "errorGiftReceived": "Подарок уже получен.",

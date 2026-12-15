@@ -1893,7 +1893,8 @@
       "title": "Plans & pricing — AgiMate",
       "description": "AgiMate plans: start free, scale with Plus or Pro. Predictable limits for agents, models and tools.",
       "ogTitle": "AgiMate plans",
-      "ogDescription": "Free, Plus and Pro — choose the plan for your agents."
+      "ogDescription": "Free, Plus and Pro — choose the plan for your agents.",
+      "checkoutTitle": "Checkout — AgiMate"
     },
     "hero": {
       "title": "Pick a plan",
@@ -1947,16 +1948,30 @@
         ]
       }
     },
+    "checkout": {
+      "backToPlans": "All plans",
+      "title": "Checkout",
+      "subtitle": "Pick a payment method and confirm your order.",
+      "steps": {
+        "plan": "Plan",
+        "payment": "Payment",
+        "done": "Done"
+      },
+      "summaryTitle": "Your order",
+      "total": "Total",
+      "accountLabel": "Account",
+      "openDashboard": "Open dashboard"
+    },
     "purchase": {
-      "title": "Checkout — {name}",
-      "planLine": "{name} · {price} {period}",
       "methodTitle": "Payment method",
-      "methodCard": "Bank card",
       "methodSbp": "SBP",
+      "methodSbpHint": "By QR code or in your bank app, no card details",
+      "methodSbpBadge": "Popular",
+      "methodCard": "Bank card",
+      "methodCardHint": "Mir, Visa or Mastercard",
       "pay": "Pay {price}",
       "successTitle": "Plan activated",
       "successText": "Paid plans aren't available yet — we've gifted you the {name} plan for 30 days. Thanks for helping us test AgiMate!",
-      "close": "Got it",
       "errorGeneric": "Couldn't activate the plan. Please try again.",
       "errorPlanUnavailable": "This plan is no longer available — we've refreshed the list.",
       "errorGiftReceived": "The gift has already been received.",
