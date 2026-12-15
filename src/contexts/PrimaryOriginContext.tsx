@@ -32,7 +32,7 @@ const getReferralServerSnapshot = (): string | null => null;
  * the code.
  */
 export function usePrimaryHref(
-  path: '/login' | '/dashboard' | '/register',
+  path: '/login' | '/dashboard',
   params?: Record<string, string>,
 ): string {
   const origin = useContext(PrimaryOriginContext);

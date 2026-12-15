@@ -15,11 +15,11 @@ const PRIMARY_CLASS =
 
 // "Create agent": straight into the wizard for someone signed in on this
 // browser (registering again would open a second session), otherwise sign-up
-// carrying the preset — /register and /login remember it for the dashboard.
+// carrying the preset — /login remembers it for the dashboard.
 export function CatalogCta({ presetName }: { presetName: string }) {
   const t = useTranslations('CatalogPage');
   const signedIn = useSyncExternalStore(subscribe, hasStoredSession, getServerSnapshot);
-  const registerHref = usePrimaryHref('/register', { preset: presetName });
+  const registerHref = usePrimaryHref('/login', { mode: 'register', preset: presetName });
   const loginHref = usePrimaryHref('/login', { preset: presetName });
 
   if (signedIn) {

@@ -63,7 +63,7 @@ function ConfirmContent() {
           <h1 className="text-xl font-semibold text-foreground mb-2">{t('linkDeadTitle')}</h1>
           <p className="text-muted text-sm mb-6">{t('linkDeadBody')}</p>
           <Link
-            href="/register"
+            href="/login?mode=register"
             className="inline-flex w-full items-center justify-center py-2.5 px-4 rounded-lg bg-accent text-accent-foreground font-medium hover:bg-accent/90 transition-colors"
           >
             {t('linkDeadAction')}

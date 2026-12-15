@@ -15,12 +15,12 @@ const PRIMARY_CLASS =
 
 // "Connect": straight into the prefilled form for someone signed in on this
 // browser (registering again would open a second session), otherwise sign-up
-// carrying the preset — /register and /login remember it for the dashboard.
+// carrying the preset — /login remembers it for the dashboard.
 // `kind=connection` is what tells the pending choice apart from an agent one.
 export function ConnectionCatalogCta({ code }: { code: string }) {
   const t = useTranslations('CatalogPage');
   const signedIn = useSyncExternalStore(subscribe, hasStoredSession, getServerSnapshot);
-  const registerHref = usePrimaryHref('/register', { preset: code, kind: 'connection' });
+  const registerHref = usePrimaryHref('/login', { mode: 'register', preset: code, kind: 'connection' });
   const loginHref = usePrimaryHref('/login', { preset: code, kind: 'connection' });
 
   if (signedIn) {

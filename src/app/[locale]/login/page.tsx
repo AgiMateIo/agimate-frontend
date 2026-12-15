@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/Button';
 import { FormField, Input } from '@/components/ui/FormField';
 import { PasswordInput } from '@/components/ui/PasswordInput';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
+import { EnvelopeIcon } from '@heroicons/react/24/outline';
 
 const subscribe = () => () => {};
 const getSnapshot = () => window.location.origin;
@@ -37,8 +38,11 @@ const getReferralServerSnapshot = (): string | null => null;
 const getStoredSessionSnapshot = () => hasStoredSession();
 const getStoredSessionServerSnapshot = () => false;
 
+type AuthMode = 'login' | 'register';
+
 function LoginContent() {
   const t = useTranslations('Login');
+  const tr = useTranslations('Register');
   // Provider names live in Common: the sign-in screen and the "ways in" card in
   // settings name the same four things.
   const tp = useTranslations('Common');
@@ -85,8 +89,32 @@ function LoginContent() {
   // true on every visit and would flash a spinner over the form for nothing.
   const restoring = storedSession && loading;
 
+  const [mode, setMode] = useState<AuthMode>(() =>
+    searchParams.get('mode') === 'register' ? 'register' : 'login',
+  );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [sent, setSent] = useState(false);
+  const [resent, setResent] = useState(false);
+
+  const switchMode = (nextMode: AuthMode) => {
+    setMode(nextMode);
+    if (nextMode === 'login') {
+      setSent(false);
+      setResent(false);
+    }
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextMode === 'register') params.set('mode', 'register');
+    else params.delete('mode');
+    const query = params.toString();
+    window.history.replaceState(
+      null,
+      '',
+      `${window.location.pathname}${query ? `?${query}` : ''}`,
+    );
+  };
+
   const { loading: submitting, error, handleSubmit } = useAsyncForm({
     onSuccess: async () => {
       await fetchUser();
@@ -110,6 +138,27 @@ function LoginContent() {
       }
     }).catch(() => {});
 
+  const registerForm = useAsyncForm({
+    onSuccess: () => {
+      setSent(true);
+      setResent(false);
+    },
+    defaultError: tr('failed'),
+  });
+
+  const onRegister = (e: React.FormEvent) =>
+    registerForm.handleSubmit(e, () =>
+      apiService.registerAccount({
+        email: email.trim(),
+        displayName: displayName.trim() || undefined,
+        ref: referral ?? undefined,
+      }),
+    ).catch(() => {});
+
+  const resend = useAsyncForm({ onSuccess: () => setResent(true), defaultError: tr('failed') });
+  const onResend = (e: React.FormEvent) =>
+    resend.handleSubmit(e, () => apiService.resendRegistrationEmail(email.trim())).catch(() => {});
+
   useEffect(() => {
     // `next` is where the interrupted flow wanted to go; it survives the check
     // exactly as it would have survived the sign-in.
@@ -117,12 +166,6 @@ function LoginContent() {
   }, [user, next, router]);
 
   const providers = providersForOrigin(origin);
-  const registerQuery = new URLSearchParams({
-    ...(next && { next }),
-    ...(isPresetName(preset) && { preset }),
-    ...(isPresetName(preset) && presetKind === 'connection' && { kind: presetKind }),
-  }).toString();
-  const registerHref = registerQuery ? `/register?${registerQuery}` : '/register';
 
   if (restoring || user) {
     return (
@@ -140,6 +183,103 @@ function LoginContent() {
             </Link>
           </div>
         )}
+      </AuthCard>
+    );
+  }
+
+  const termsFooter = (
+    <div className="mt-8 pt-6 border-t border-border/50 text-center">
+      <p className="text-muted text-xs">
+        {t('terms')}{' '}
+        <Link href="/terms" className="text-accent hover:underline">{t('termsLink')}</Link>
+        {' '}{t('and')}{' '}
+        <Link href="/privacy" className="text-accent hover:underline">{t('privacyLink')}</Link>.
+      </p>
+    </div>
+  );
+
+  if (mode === 'register' && sent) {
+    return (
+      <AuthCard>
+        <div className="text-center">
+          <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-surface-secondary flex items-center justify-center">
+            <EnvelopeIcon className="w-6 h-6 text-accent" />
+          </div>
+          <h1 className="text-xl font-semibold text-foreground mb-2">{tr('sentTitle')}</h1>
+          {/* The answer is the same whether the address was free, taken, or has
+              already had its letters this hour — this endpoint is otherwise a
+              check of who is registered here. So the screen promises a
+              condition, not a fact. */}
+          <p className="text-muted text-sm mb-6">{tr('sentBody', { email: email.trim() })}</p>
+          <p className="text-muted text-xs mb-6">{tr('sentNote')}</p>
+
+          {resend.error && <div className="mb-4 text-left"><ErrorAlert>{resend.error}</ErrorAlert></div>}
+
+          <form onSubmit={onResend}>
+            <Button type="submit" variant="outline" loading={resend.loading} disabled={resent} className="w-full">
+              {resent ? tr('resent') : tr('resend')}
+            </Button>
+          </form>
+
+          <p className="mt-6 text-sm text-muted">
+            <button type="button" onClick={() => switchMode('login')} className="text-accent hover:underline">
+              {tr('backToSignIn')}
+            </button>
+          </p>
+        </div>
+      </AuthCard>
+    );
+  }
+
+  if (mode === 'register') {
+    return (
+      <AuthCard>
+        <div className="text-center mb-8">
+          <h1 className="text-2xl font-bold text-foreground mb-2">{tr('title')}</h1>
+          <p className="text-muted text-sm">{tr('subtitle')}</p>
+        </div>
+
+        <form onSubmit={onRegister} className="space-y-4">
+          {registerForm.error && <ErrorAlert>{registerForm.error}</ErrorAlert>}
+
+          <FormField label={tr('email')} required>
+            <Input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+              required
+              maxLength={254}
+            />
+          </FormField>
+
+          <FormField label={tr('displayName')} hint={tr('displayNameHint')}>
+            <Input
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              autoComplete="name"
+              maxLength={200}
+            />
+          </FormField>
+
+          {/* No password field, and that is not an omission: it is named by
+              whoever opens the letter. Otherwise one person picks the password
+              and another proves the mailbox. */}
+          <p className="text-xs text-muted">{tr('passwordLater')}</p>
+
+          <Button type="submit" loading={registerForm.loading} className="w-full">
+            {tr('submit')}
+          </Button>
+        </form>
+
+        <p className="mt-6 text-center text-sm text-muted">
+          {tr('haveAccount')}{' '}
+          <button type="button" onClick={() => switchMode('login')} className="text-accent hover:underline">
+            {tr('signInLink')}
+          </button>
+        </p>
+
+        {termsFooter}
       </AuthCard>
     );
   }
@@ -221,17 +361,12 @@ function LoginContent() {
 
       <p className="mt-6 text-center text-sm text-muted">
         {t('noAccount')}{' '}
-        <Link href={registerHref} className="text-accent hover:underline">{t('registerLink')}</Link>
+        <button type="button" onClick={() => switchMode('register')} className="text-accent hover:underline">
+          {t('registerLink')}
+        </button>
       </p>
 
-      <div className="mt-8 pt-6 border-t border-border/50 text-center">
-        <p className="text-muted text-xs">
-          {t('terms')}{' '}
-          <Link href="/terms" className="text-accent hover:underline">{t('termsLink')}</Link>
-          {' '}{t('and')}{' '}
-          <Link href="/privacy" className="text-accent hover:underline">{t('privacyLink')}</Link>.
-        </p>
-      </div>
+      {termsFooter}
     </AuthCard>
   );
 }

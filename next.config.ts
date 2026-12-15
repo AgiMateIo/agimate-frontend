@@ -65,6 +65,9 @@ const nextConfig: NextConfig = {
             { source: '/:locale(ru|en)/android', destination: '/:locale/android-connector', permanent: true },
             { source: '/desktop', destination: '/desktop-connector', permanent: true },
             { source: '/:locale(ru|en)/desktop', destination: '/:locale/desktop-connector', permanent: true },
+            // Registration lives on the combined /login screen.
+            { source: '/register', destination: '/login?mode=register', permanent: true },
+            { source: '/:locale(ru|en)/register', destination: '/:locale/login?mode=register', permanent: true },
         ];
     },
 };

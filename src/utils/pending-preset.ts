@@ -1,7 +1,7 @@
 /**
  * The catalog item a visitor chose before they had an account.
  *
- * `?preset=` rides into /register and /login, but the confirmation letter opens
+ * `?preset=` rides into /login, but the confirmation letter opens
  * a fresh tab without it, so the choice waits in localStorage (like `?ref=`)
  * and the dashboard takes it once a session exists. `kind` says what the choice
  * opens: an agent to create or a connection to prefill. A day is enough to open
