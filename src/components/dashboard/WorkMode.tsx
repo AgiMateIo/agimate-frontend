@@ -42,7 +42,7 @@ export default function WorkMode({
   const refreshAll = () => {
     queryClient.invalidateQueries({ queryKey: dashboardKeys.all });
     queryClient.invalidateQueries({ queryKey: llmProviderKeys.usage() });
-    queryClient.invalidateQueries({ queryKey: usagePlanKeys.own() });
+    queryClient.invalidateQueries({ queryKey: usagePlanKeys.ownAll() });
     queryClient.invalidateQueries({ queryKey: webchatKeys.sessions() });
   };
 

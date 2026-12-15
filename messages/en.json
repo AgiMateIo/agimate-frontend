@@ -676,6 +676,7 @@
     },
     "nav": {
       "catalog": "Catalog",
+    "plans": "Plans",
       "apps": "Apps",
       "androidChat": "Android chat",
       "androidChatHint": "Message your agents from your phone",
@@ -1886,5 +1887,69 @@
       "note": "Sign-up is free. Afterwards the connection form opens with this server filled in."
     },
     "tabsLabel": "Catalog sections"
+  },
+  "PlansPage": {
+    "meta": {
+      "title": "Plans & pricing — AgiMate",
+      "description": "AgiMate plans: start free, scale with Plus or Pro. Predictable limits for agents, models and tools.",
+      "ogTitle": "AgiMate plans",
+      "ogDescription": "Free, Plus and Pro — choose the plan for your agents."
+    },
+    "hero": {
+      "title": "Pick a plan",
+      "titleHighlight": "that fits your agents",
+      "subtitle": "Start free — no card needed. Upgrade when your agents outgrow it."
+    },
+    "pricing": {
+      "perMonth": "per month",
+      "popular": "Most popular",
+      "yourPlan": "Your plan",
+      "startFree": "Start free",
+      "openDashboard": "Open dashboard",
+      "choose": "Choose {name}",
+      "comingSoon": "Paid plans can't be purchased online yet — a tariff is assigned by an administrator. Payment is coming soon.",
+      "currentPlanTitle": "Your current plan",
+      "currentPlanUnavailable": "Couldn't load your plan right now."
+    },
+    "tiers": {
+      "free": {
+        "name": "Free",
+        "tagline": "To try it and run a few agents",
+        "price": "0 ₽",
+        "features": [
+          "Both limit windows: 5 hours and a week",
+          "Platform models within your limit",
+          "Agents, skills, tools and connectors",
+          "Your own LLM key doesn't spend the plan limit"
+        ]
+      },
+      "plus": {
+        "name": "Plus",
+        "tagline": "For everyday work with agents",
+        "price": "500 ₽",
+        "features": [
+          "Everything in Free",
+          "Higher limits in both windows",
+          "More model and tool calls",
+          "Telegram support"
+        ]
+      },
+      "pro": {
+        "name": "Pro",
+        "tagline": "For teams and heavy workloads",
+        "price": "1000 ₽",
+        "features": [
+          "Everything in Plus",
+          "The highest limits in both windows",
+          "Early access to new features",
+          "Custom limits on request"
+        ]
+      }
+    },
+    "businessBanner": {
+      "title": "Need more than Pro?",
+      "subtitle": "Bring AgiMate to your company, or deploy it on your own servers.",
+      "cta": "For business"
+    }
   }
 }

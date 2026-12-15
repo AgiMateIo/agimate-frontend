@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { UsagePlanCard } from '@/components/usage-plans/UsagePlanCard';
 import { useOwnUsagePlanQuery } from '@/queries/usage-plans';
+import { useUser } from '@/contexts/UserContext';
 
 const PLACEHOLDER = 'rounded-xl border border-border bg-surface p-4 text-sm text-muted';
 
@@ -10,7 +11,8 @@ const PLACEHOLDER = 'rounded-xl border border-border bg-surface p-4 text-sm text
 // never holds up the page; a failure keeps the block in place instead of vanishing.
 export default function PlanUsageWidget() {
   const t = useTranslations('UsagePlan');
-  const { data, isPending } = useOwnUsagePlanQuery();
+  const { user } = useUser();
+  const { data, isPending } = useOwnUsagePlanQuery(user?.id);
 
   return (
     <section className="space-y-3">

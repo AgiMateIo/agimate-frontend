@@ -22,6 +22,7 @@ const APPS = [
 
 const LINKS = [
   { href: '/catalog/agents', section: '/catalog', label: 'catalog' },
+  { href: '/plans', section: '/plans', label: 'plans' },
   { href: '/business', section: '/business', label: 'business' },
   { href: '/docs', section: '/docs', label: 'docs' },
 ] as const;

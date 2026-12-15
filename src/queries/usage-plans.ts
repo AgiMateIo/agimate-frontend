@@ -4,14 +4,15 @@ import type { CreateUsageResetRequest, UsagePlanResponse } from '@/types';
 
 export const usagePlanKeys = {
   all: ['usage-plans'] as const,
-  own: () => [...usagePlanKeys.all, 'own'] as const,
+  ownAll: () => [...usagePlanKeys.all, 'own'] as const,
+  own: (userId: string) => [...usagePlanKeys.ownAll(), userId] as const,
   adminList: () => [...usagePlanKeys.all, 'admin', 'list'] as const,
   adminUser: (userId: string) => [...usagePlanKeys.all, 'admin', 'user', userId] as const,
 };
 
-export function ownUsagePlanOptions() {
+export function ownUsagePlanOptions(userId: string) {
   return queryOptions({
-    queryKey: usagePlanKeys.own(),
+    queryKey: usagePlanKeys.own(userId),
     queryFn: () => apiService.getUsagePlan(),
   });
 }
@@ -30,9 +31,13 @@ export function adminUserUsagePlanOptions(userId: string) {
   });
 }
 
-// Non-suspense: the dashboard card must not suspend its page.
-export function useOwnUsagePlanQuery() {
-  return useQuery(ownUsagePlanOptions());
+// Non-suspense: the dashboard card and the public /plans page must not suspend.
+// Disabled without a user id, so a guest never sends the request.
+export function useOwnUsagePlanQuery(userId: string | null | undefined) {
+  return useQuery({
+    ...ownUsagePlanOptions(userId ?? ''),
+    enabled: !!userId,
+  });
 }
 
 // Suspense: the plans page renders its shell around this.
@@ -58,7 +63,7 @@ function useInvalidateUsagePlanWrites() {
   return (userId: string) => {
     queryClient.invalidateQueries({ queryKey: usagePlanKeys.adminList() });
     queryClient.invalidateQueries({ queryKey: usagePlanKeys.adminUser(userId) });
-    queryClient.invalidateQueries({ queryKey: usagePlanKeys.own() });
+    queryClient.invalidateQueries({ queryKey: usagePlanKeys.ownAll() });
   };
 }
 
@@ -106,7 +111,7 @@ export function useUsagePlanCacheActions() {
     // anyone on it, so both families go rather than the edited plan's holders.
     invalidateOverviews: () => {
       queryClient.invalidateQueries({ queryKey: [...usagePlanKeys.all, 'admin', 'user'] });
-      queryClient.invalidateQueries({ queryKey: usagePlanKeys.own() });
+      queryClient.invalidateQueries({ queryKey: usagePlanKeys.ownAll() });
     },
   };
 }
