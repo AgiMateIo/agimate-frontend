@@ -9,12 +9,13 @@ import { Button } from '@/components/ui/Button';
 import { ConfirmDeleteModal } from '@/components/ui/ConfirmDeleteModal';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { FormField, Input } from '@/components/ui/FormField';
+import { Toggle } from '@/components/ui/Toggle';
 import { Placeholder } from '@/components/ui/Placeholder';
 import { useSetBreadcrumb } from '@/contexts/BreadcrumbContext';
 import { useAsyncForm } from '@/hooks/useAsyncForm';
 import { useAdminUsagePlansQuery, useUsagePlanCacheActions } from '@/queries/usage-plans';
 import apiService, { ApiError } from '@/services/api';
-import { getDetailedErrorMessage } from '@/utils/error';
+import { getDetailedErrorMessage, getErrorMessage } from '@/utils/error';
 import type { CreateUsagePlanRequest, UsagePlanLimits, UsagePlanResponse } from '@/types';
 import {
   PlanCapsEditor,
@@ -51,6 +52,9 @@ export default function UsagePlanForm({
   const [fiveHours, setFiveHours] = useState(plan ? String(plan.limits.fiveHours) : '');
   const [week, setWeek] = useState(plan ? String(plan.limits.week) : '');
   const [drafts, setDrafts] = useState<CapDraft[]>(() => (plan?.caps ?? []).map(draftFromCap));
+  const [enabled, setEnabled] = useState(plan?.enabled ?? true);
+  const [toggling, setToggling] = useState(false);
+  const [toggleError, setToggleError] = useState('');
   const [deleting, setDeleting] = useState(false);
   // Nothing is required until the user has been in the field: a fresh create
   // form starts quiet, like the two limit fields.
@@ -78,6 +82,31 @@ export default function UsagePlanForm({
   const capsValid = areCapsValid(drafts, limits);
   const canSave = nameValid && codeValid && limitsValid && capsValid;
 
+  // Publishing is its own immediate request: PATCH replaces the whole set, so
+  // send the saved plan's fields and only flip `enabled` — unsaved form edits
+  // stay drafts until Save.
+  const handleToggleEnabled = async (next: boolean) => {
+    if (!plan || plan.system || toggling) return;
+    setToggling(true);
+    setToggleError('');
+    try {
+      const saved = await apiService.updateAdminUsagePlan(plan.id, {
+        name: plan.name,
+        limits: plan.limits,
+        caps: plan.caps,
+        inactivityDays: plan.inactivityDays,
+        enabled: next,
+      });
+      setPlan(saved);
+      setEnabled(saved.enabled);
+      invalidateOverviews();
+    } catch (err) {
+      setToggleError(getErrorMessage(err, t('planSaveFailed')));
+    } finally {
+      setToggling(false);
+    }
+  };
+
   // Enter in a field submits the form even when the Save button is disabled, so
   // the guard has to live here as well.
   const onSubmit = (e: React.FormEvent) => {
@@ -99,7 +128,11 @@ export default function UsagePlanForm({
           return saved;
         }
 
-        const saved = await apiService.updateAdminUsagePlan(planId!, body);
+        const saved = await apiService.updateAdminUsagePlan(planId!, {
+          ...body,
+          inactivityDays: plan?.inactivityDays ?? null,
+          enabled,
+        });
         setPlan(saved);
         invalidateOverviews();
         return saved;
@@ -187,6 +220,21 @@ export default function UsagePlanForm({
               />
             </FormField>
           </div>
+
+          {mode === 'edit' && plan && (
+            <div className="space-y-1 border-t border-border pt-4">
+              <Toggle
+                checked={enabled}
+                onChange={(next) => void handleToggleEnabled(next)}
+                disabled={loading || toggling || plan.system}
+                label={t('planEnabled')}
+              />
+              <p className="text-xs text-muted">
+                {plan.system ? t('planEnabledSystemHint') : t('planEnabledHint')}
+              </p>
+              {toggleError && <ErrorAlert>{toggleError}</ErrorAlert>}
+            </div>
+          )}
         </section>
 
         <section className="rounded-xl border border-border bg-surface p-5">
@@ -222,7 +270,7 @@ export default function UsagePlanForm({
             >
               {tCommon('cancel')}
             </Button>
-            <Button type="submit" loading={loading} disabled={!canSave}>
+            <Button type="submit" loading={loading} disabled={!canSave || toggling}>
               {tCommon('save')}
             </Button>
           </div>

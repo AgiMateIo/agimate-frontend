@@ -9,6 +9,7 @@ import type {
   CreateUsageResetRequest,
   PlanAnalyticsList,
   PlanPressure,
+  PublicUsagePlan,
   UpdateUsagePlanRequest,
   UsagePlanOverview,
   UsagePlanResponse,
@@ -32,6 +33,20 @@ export const usagePlansApi = {
   // The caller's overview; not under /admin.
   async getUsagePlan(): Promise<UsagePlanOverview> {
     return httpClient.get<UsagePlanOverview>(`${API.ENDPOINTS.CONTROL_API}/manage/usage-plan/`);
+  },
+
+  // Paid plans on the public pricing page; no token needed.
+  async getPublicUsagePlans(): Promise<PublicUsagePlan[]> {
+    return httpClient.publicGet<PublicUsagePlan[]>(`${API.ENDPOINTS.CONTROL_API}/public/plans/`);
+  },
+
+  // The checkout's final step grants the chosen plan as a 30-day gift and
+  // answers the fresh overview.
+  async grantUsagePlanGift(planId: string): Promise<UsagePlanOverview> {
+    return httpClient.post<UsagePlanOverview>(
+      `${API.ENDPOINTS.CONTROL_API}/manage/usage-plan/gift`,
+      { planId },
+    );
   },
 
   // --- Admin: any user's overview ---

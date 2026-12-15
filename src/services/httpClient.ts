@@ -406,6 +406,21 @@ class HttpClient {
     return this.performTokenRefresh(refreshTokenId);
   }
 
+  // An anonymous GET: no bearer (a stale session must not be sent) and no
+  // refresh on 401. `no-cache` revalidates with the origin, so React Query's
+  // staleTime/invalidation — not the browser's max-age — owns freshness.
+  async publicGet<T>(endpoint: string): Promise<T> {
+    const response = await safeFetch(`${getApiBaseUrl()}${endpoint}`, {
+      method: 'GET',
+      cache: 'no-cache',
+    });
+    if (!response.ok) {
+      return handleErrorResponse(response);
+    }
+    const jsonData = await response.json();
+    return extractResponseData<T>(jsonData);
+  }
+
   // A public auth endpoint: registration, password reset, sign-in. No bearer
   // (there is no session yet, and a stale one must not be sent), and no refresh
   // on 401 — a 401 here is a wrong password, not an expired token.

@@ -33,6 +33,7 @@ const DEFAULT_PRESET = { id: 'MONTH', hours: PERIOD_PRESET_HOURS.MONTH };
 // linked from the plans list; the period is transient and stays in state.
 export function PlanPressure() {
   const t = useTranslations('Expenses');
+  const tPlan = useTranslations('UsagePlan');
   const tCommon = useTranslations('Common');
   const router = useRouter();
   const pathname = usePathname();
@@ -82,6 +83,7 @@ export function PlanPressure() {
             {(plans ?? []).map((plan) => (
               <option key={plan.id} value={plan.id}>
                 {plan.name} · {plan.code}
+                {!plan.enabled ? ` · ${tPlan('planDisabledShort')}` : ''}
               </option>
             ))}
           </Select>

@@ -1,5 +1,10 @@
-import type { AgentLlmPurpose } from '@/types/llm-providers';
+import type { AgentLlmPurpose, UsageWindowKind } from '@/types/llm-providers';
 import type { UsagePlanWindow } from '@/types/usage-plans';
+
+export const USAGE_WINDOW_LABEL_KEY = {
+  FIVE_HOURS: 'windowFiveHours',
+  WEEK: 'windowWeek',
+} as const satisfies Record<UsageWindowKind, string>;
 
 // One line of a window's spend breakdown: a model purpose or a single tool.
 export type BreakdownRow =

@@ -1906,8 +1906,13 @@
       "yourPlan": "Your plan",
       "startFree": "Start free",
       "openDashboard": "Open dashboard",
-      "choose": "Choose {name}",
-      "comingSoon": "Paid plans can't be purchased online yet — a tariff is assigned by an administrator. Payment is coming soon.",
+      "pay": "Pay",
+      "signInToPay": "Sign in to pay",
+      "plansLoadFailed": "Couldn't load the plans.",
+      "limitsTitle": "Limits",
+      "capsTitle": "Caps",
+      "allModels": "All models",
+      "allTools": "All tools",
       "currentPlanTitle": "Your current plan",
       "currentPlanUnavailable": "Couldn't load your plan right now."
     },
@@ -1945,6 +1950,22 @@
           "Custom limits on request"
         ]
       }
+    },
+    "purchase": {
+      "title": "Checkout — {name}",
+      "planLine": "{name} · {price} {period}",
+      "methodTitle": "Payment method",
+      "methodCard": "Bank card",
+      "methodSbp": "SBP",
+      "pay": "Pay {price}",
+      "successTitle": "Plan activated",
+      "successText": "Paid plans aren't available yet — we've gifted you the {name} plan for 30 days. Thanks for helping us test AgiMate!",
+      "close": "Got it",
+      "errorGeneric": "Couldn't activate the plan. Please try again.",
+      "errorPlanUnavailable": "This plan is no longer available — we've refreshed the list.",
+      "errorGiftReceived": "The gift has already been received.",
+      "errorActivePlan": "You already have an active plan.",
+      "errorConflict": "The gift has already been received or you already have an active plan."
     },
     "businessBanner": {
       "title": "Need more than Pro?",

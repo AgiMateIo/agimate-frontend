@@ -52,7 +52,10 @@ export default function AdminPlanPanel({ userId }: { userId: string }) {
   // The system plan is never assigned explicitly — unassigning is the way back.
   const options = (plans ?? [])
     .filter((plan) => !plan.system)
-    .map((plan) => ({ code: plan.code, name: plan.name }));
+    .map((plan) => ({
+      code: plan.code,
+      name: plan.enabled ? plan.name : `${plan.name} (${t('planDisabledShort')})`,
+    }));
   // A system plan that is somehow current still has to show in the select.
   if (assignedCode && !options.some((option) => option.code === assignedCode)) {
     options.push({ code: assignedCode, name: overview.plan.name });

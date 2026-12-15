@@ -1,14 +1,30 @@
 import { queryOptions, useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import apiService from '@/services/api';
+import apiService, { ApiError } from '@/services/api';
 import type { CreateUsageResetRequest, UsagePlanResponse } from '@/types';
 
 export const usagePlanKeys = {
   all: ['usage-plans'] as const,
   ownAll: () => [...usagePlanKeys.all, 'own'] as const,
   own: (userId: string) => [...usagePlanKeys.ownAll(), userId] as const,
+  publicList: () => [...usagePlanKeys.all, 'public', 'list'] as const,
   adminList: () => [...usagePlanKeys.all, 'admin', 'list'] as const,
   adminUser: (userId: string) => [...usagePlanKeys.all, 'admin', 'user', userId] as const,
 };
+
+export function publicUsagePlansOptions() {
+  return queryOptions({
+    queryKey: usagePlanKeys.publicList(),
+    queryFn: () => apiService.getPublicUsagePlans(),
+    // Mirrors the endpoint's Cache-Control: public, max-age=300; an open tab
+    // revalidates on the same cadence.
+    staleTime: 5 * 60 * 1000,
+    refetchInterval: 5 * 60 * 1000,
+  });
+}
+
+export function usePublicUsagePlansQuery() {
+  return useQuery(publicUsagePlansOptions());
+}
 
 export function ownUsagePlanOptions(userId: string) {
   return queryOptions({
@@ -37,6 +53,27 @@ export function useOwnUsagePlanQuery(userId: string | null | undefined) {
   return useQuery({
     ...ownUsagePlanOptions(userId ?? ''),
     enabled: !!userId,
+  });
+}
+
+export function useGrantUsagePlanGiftMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ planId }: { userId: string; planId: string }) =>
+      apiService.grantUsagePlanGift(planId),
+    // The response is the fresh overview — show it without a second request.
+    onSuccess: (overview, { userId }) => {
+      if (userId) queryClient.setQueryData(usagePlanKeys.own(userId), overview);
+      else queryClient.invalidateQueries({ queryKey: usagePlanKeys.ownAll() });
+    },
+    // 404/409 mean the public list or the user's plan changed underneath us.
+    onError: (error) => {
+      if (!(error instanceof ApiError)) return;
+      if (error.status === 404 || error.status === 409) {
+        queryClient.invalidateQueries({ queryKey: usagePlanKeys.publicList() });
+        queryClient.invalidateQueries({ queryKey: usagePlanKeys.ownAll() });
+      }
+    },
   });
 }
 
@@ -97,14 +134,18 @@ export function useUsagePlanCacheActions() {
   const queryClient = useQueryClient();
   return {
     // Replace one row after a save; a list that is not cached is left alone.
-    setPlan: (plan: UsagePlanResponse) =>
+    setPlan: (plan: UsagePlanResponse) => {
       queryClient.setQueryData<UsagePlanResponse[]>(usagePlanKeys.adminList(), (prev) =>
         prev ? prev.map((p) => (p.id === plan.id ? plan : p)) : prev
-      ),
-    removePlan: (planId: string) =>
+      );
+      queryClient.invalidateQueries({ queryKey: usagePlanKeys.publicList() });
+    },
+    removePlan: (planId: string) => {
       queryClient.setQueryData<UsagePlanResponse[]>(usagePlanKeys.adminList(), (prev) =>
         prev ? prev.filter((p) => p.id !== planId) : prev
-      ),
+      );
+      queryClient.invalidateQueries({ queryKey: usagePlanKeys.publicList() });
+    },
     invalidateAdminList: () =>
       queryClient.invalidateQueries({ queryKey: usagePlanKeys.adminList() }),
     // Overviews are computed server-side per user and a plan edit can move

@@ -82,9 +82,23 @@ export interface UsagePlanResponse {
   code: string;
   name: string;
   system: boolean;
+  // Offered on /public/plans/ and giftable; toggled via PATCH (null = keep).
+  enabled: boolean;
   limits: UsagePlanLimits;
   caps: UsagePlanCap[];
   assignments: number;
+  // Days without activity before jobs/triggers are suspended; null disables.
+  inactivityDays: number | null;
+}
+
+// A paid plan from GET /public/plans/ — enabled non-system plans only, ordered
+// by code. Prices and copy live in the frontend catalog keyed by `code`.
+export interface PublicUsagePlan {
+  id: string;
+  code: string;
+  name: string;
+  limits: UsagePlanLimits;
+  caps: UsagePlanCap[];
 }
 
 export interface CreateUsagePlanRequest {
@@ -92,9 +106,16 @@ export interface CreateUsagePlanRequest {
   name: string;
   limits: UsagePlanLimits;
   caps: UsagePlanCap[];
+  inactivityDays?: number | null;
 }
 
-export type UpdateUsagePlanRequest = Omit<CreateUsagePlanRequest, 'code'>;
+export interface UpdateUsagePlanRequest {
+  name: string;
+  limits: UsagePlanLimits;
+  caps: UsagePlanCap[];
+  inactivityDays?: number | null;
+  enabled?: boolean | null;
+}
 
 export interface AssignUsagePlanRequest {
   planId: string;

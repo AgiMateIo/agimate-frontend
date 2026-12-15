@@ -3,15 +3,10 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { Chip } from '@/components/ui/Chip';
 import { localeMap } from '@/i18n/routing';
-import type { UsagePlanOverview, UsagePlanWindow, UsageWindowKind } from '@/types';
-import { formatPercent, formatPoints, mergeBreakdown } from '@/utils/usage';
+import type { UsagePlanOverview, UsagePlanWindow } from '@/types';
+import { USAGE_WINDOW_LABEL_KEY, formatPercent, formatPoints, mergeBreakdown } from '@/utils/usage';
 import { formatLocalMoment } from '@/utils/date';
 import { UsageShareBar } from './UsageShareBar';
-
-const WINDOW_LABEL_KEY = {
-  FIVE_HOURS: 'windowFiveHours',
-  WEEK: 'windowWeek',
-} as const satisfies Record<UsageWindowKind, string>;
 
 // The donut's geometry is fixed: a small ring beside the window's figures.
 const DONUT_RADIUS = 24;
@@ -74,7 +69,7 @@ function PlanWindow({
 
         <div className="min-w-0 space-y-0.5">
           <div className="text-sm font-medium text-foreground">
-            {t(WINDOW_LABEL_KEY[window.window])}
+            {t(USAGE_WINDOW_LABEL_KEY[window.window])}
           </div>
 
           {/* Spent only: the donut already carries the share, and pairing it

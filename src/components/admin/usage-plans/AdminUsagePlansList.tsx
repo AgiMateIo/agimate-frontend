@@ -59,6 +59,9 @@ export default function AdminUsagePlansList() {
                       {t('planSystem')}
                     </Chip>
                   )}
+                  <Chip strong tone={plan.enabled ? 'success' : 'warning'}>
+                    {plan.enabled ? t('planEnabled') : t('planDisabled')}
+                  </Chip>
                 </div>
                 <span className="font-mono text-xs text-muted">{plan.code}</span>
               </div>
