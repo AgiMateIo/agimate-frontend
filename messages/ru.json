@@ -1909,10 +1909,6 @@
       "pay": "Оплатить",
       "signInToPay": "Войти и оплатить",
       "plansLoadFailed": "Не удалось загрузить тарифы.",
-      "limitsTitle": "Лимиты",
-      "capsTitle": "Потолки",
-      "allModels": "Все модели",
-      "allTools": "Все инструменты",
       "currentPlanTitle": "Ваш текущий тариф",
       "currentPlanUnavailable": "Не удалось загрузить ваш тариф."
     },

@@ -1,9 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
-import { localeMap } from '@/i18n/routing';
 import { usePrimaryHref } from '@/contexts/PrimaryOriginContext';
 import { useUser } from '@/contexts/UserContext';
 import { useOwnUsagePlanQuery, usePublicUsagePlansQuery } from '@/queries/usage-plans';
@@ -13,13 +12,11 @@ import LandingHeader from '@/components/landing/LandingHeader';
 import LandingBackground from '@/components/landing/LandingBackground';
 import LandingFooter from '@/components/landing/LandingFooter';
 import { Button } from '@/components/ui/Button';
-import { usePurposeLabel } from '@/hooks/usePurposeLabel';
-import { USAGE_WINDOW_LABEL_KEY, formatPoints, toolIdentity } from '@/utils/usage';
 import { ArrowRightIcon, CheckIcon } from '@heroicons/react/24/outline';
-import type { PublicUsagePlan, UsagePlanCap, UsagePlanOverview } from '@/types';
+import type { PublicUsagePlan, UsagePlanOverview } from '@/types';
 
 // Frontend catalogue keyed by the backend plan `code`: prices, copy and card
-// order live here; limits and caps always come from GET /public/plans/.
+// order live here; availability and plan ids come from GET /public/plans/.
 const PLAN_CATALOG = ['free', 'plus', 'pro'] as const;
 type PlanCatalogCode = (typeof PLAN_CATALOG)[number];
 const POPULAR_CODE: PlanCatalogCode = 'plus';
@@ -41,65 +38,10 @@ function tierOf(overview: UsagePlanOverview | undefined): PlanCatalogCode | null
   return isCatalogCode(code) ? code : null;
 }
 
-function PlanLimits({ plan, bcp47 }: { plan: PublicUsagePlan; bcp47: string }) {
-  const t = useTranslations('PlansPage');
-  const tUsage = useTranslations('UsagePlan');
-  const purposeLabel = usePurposeLabel();
-
-  const capLabel = (cap: UsagePlanCap): string => {
-    if (cap.resource === 'TOOL') {
-      return cap.connectorCode ? toolIdentity(cap.connectorCode, cap.toolName) : t('pricing.allTools');
-    }
-    return purposeLabel(cap.modelPurpose) ?? t('pricing.allModels');
-  };
-
-  return (
-    <div className="mt-6 space-y-2 rounded-xl border border-border/50 bg-surface-secondary/40 p-3 text-sm">
-      <div className="text-xs font-medium uppercase tracking-wide text-muted">
-        {t('pricing.limitsTitle')}
-      </div>
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-muted">{tUsage('windowFiveHours')}</span>
-        <span className="font-semibold tabular-nums">
-          {formatPoints(plan.limits.fiveHours, bcp47)}
-        </span>
-      </div>
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-muted">{tUsage('windowWeek')}</span>
-        <span className="font-semibold tabular-nums">
-          {formatPoints(plan.limits.week, bcp47)}
-        </span>
-      </div>
-      {plan.caps.length > 0 && (
-        <div className="space-y-1 border-t border-border/50 pt-2">
-          <div className="text-xs font-medium uppercase tracking-wide text-muted">
-            {t('pricing.capsTitle')}
-          </div>
-          {plan.caps.map((cap, i) => (
-            <div
-              key={`${cap.window}-${cap.resource}-${cap.modelPurpose ?? ''}-${cap.connectorCode ?? ''}-${cap.toolName ?? ''}-${i}`}
-              className="flex items-start justify-between gap-3 text-xs"
-            >
-              <span className="text-muted">
-                {tUsage(USAGE_WINDOW_LABEL_KEY[cap.window])} · {capLabel(cap)}
-              </span>
-              <span className="shrink-0 font-medium tabular-nums">
-                {formatPoints(cap.limitPoints, bcp47)}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function PlansPage() {
   const t = useTranslations('PlansPage');
   const tUsagePlan = useTranslations('UsagePlan');
   const tCommon = useTranslations('Common');
-  const locale = useLocale();
-  const bcp47 = localeMap[locale] ?? locale;
   const { user, loading } = useUser();
   const plan = useOwnUsagePlanQuery(user?.id);
   const publicPlans = usePublicUsagePlansQuery();
@@ -260,8 +202,7 @@ export default function PlansPage() {
                       </Button>
                     )}
                   </div>
-                  {backendPlan && <PlanLimits plan={backendPlan} bcp47={bcp47} />}
-                  <ul className="mt-5 space-y-2.5 text-sm">
+                  <ul className="mt-6 space-y-2.5 text-sm">
                     {features.map((feature) => (
                       <li key={feature} className="flex items-start gap-2">
                         <CheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
