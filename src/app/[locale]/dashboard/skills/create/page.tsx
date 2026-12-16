@@ -6,6 +6,7 @@ import { useRouter } from '@/i18n/navigation';
 import apiService from '@/services/api';
 import { SkillResponse } from '@/types';
 import { useAsyncForm } from '@/hooks/useAsyncForm';
+import { Goals, trackGoal } from '@/utils/analytics';
 import SkillForm from '@/components/skills/SkillForm';
 
 export default function CreateSkillPage() {
@@ -14,6 +15,7 @@ export default function CreateSkillPage() {
 
   const { loading, error, fieldErrors, handleSubmit } = useAsyncForm<SkillResponse>({
     onSuccess: (skill) => {
+      trackGoal(Goals.SkillCreate);
       router.push(`/dashboard/skills/${skill.id}`);
     },
   });

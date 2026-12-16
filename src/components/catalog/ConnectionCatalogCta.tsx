@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { hasStoredSession } from '@/services/api';
 import { usePrimaryHref } from '@/contexts/PrimaryOriginContext';
+import { Goals, trackGoal } from '@/utils/analytics';
 import { ArrowRightIcon } from '@heroicons/react/24/outline';
 
 const subscribe = () => () => {};
@@ -23,10 +24,13 @@ export function ConnectionCatalogCta({ code }: { code: string }) {
   const registerHref = usePrimaryHref('/login', { mode: 'register', preset: code, kind: 'connection' });
   const loginHref = usePrimaryHref('/login', { preset: code, kind: 'connection' });
 
+  const trackCreate = () => trackGoal(Goals.CatalogConnectionCta, { connector: code });
+
   if (signedIn) {
     return (
       <Link
         href={`/dashboard/connections/create?preset=${encodeURIComponent(code)}`}
+        onClick={trackCreate}
         className={PRIMARY_CLASS}
       >
         {t('connectorCta.create')}
@@ -37,7 +41,7 @@ export function ConnectionCatalogCta({ code }: { code: string }) {
 
   return (
     <div className="flex flex-col items-start gap-3">
-      <Link href={registerHref} className={PRIMARY_CLASS}>
+      <Link href={registerHref} onClick={trackCreate} className={PRIMARY_CLASS}>
         {t('connectorCta.create')}
         <ArrowRightIcon className="h-4 w-4" />
       </Link>

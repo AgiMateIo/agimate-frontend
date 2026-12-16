@@ -32,7 +32,7 @@ export default function MessageErrorAction({ error }: { error?: MessageError | n
       {moment && <div className="text-error/80">{t(resetKey, { moment })}</div>}
       {info.scope === 'CAP' && <div className="text-error/80">{t('quotaCapNote')}</div>}
       <Link
-        href="/plans"
+        href="/plans?from=chat_quota"
         className="inline-flex items-center gap-1 rounded-md border border-error/40 px-2.5 py-1 font-medium text-error transition-colors hover:bg-error/10"
       >
         {t('quotaAction')}

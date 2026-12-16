@@ -1,4 +1,5 @@
 import apiService from '@/services/api';
+import { Goals, trackGoal } from '@/utils/analytics';
 import { findConnector, isInternalConnector } from '@/utils/connector';
 import { skillRequirements } from '@/utils/skill';
 import { splitSkillConnectors } from '@/components/agents/skillAccess';
@@ -102,6 +103,10 @@ export async function createAgentFromWizard(
     presetName: data.presetName ?? undefined,
   });
   const agentId = created.agent.id;
+  trackGoal(Goals.AgentCreate, {
+    agent_type: data.agentType ?? 'GENERIC',
+    ...(data.presetName ? { preset: data.presetName } : {}),
+  });
 
   const failedConnections: WizardFailure[] = [];
   for (const connection of data.connections) {

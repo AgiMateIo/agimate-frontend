@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import apiService from '@/services/api';
+import { Goals, trackGoalOnce } from '@/utils/analytics';
 import { getErrorMessage } from '@/utils/error';
 import type {
   ChatDirection,
@@ -327,6 +328,7 @@ export function useWebchatThread(sessionId: string | null, running = false) {
           text: trimmed || undefined,
           parts: parts.length > 0 ? parts.map((p) => ({ fileId: p.fileId })) : undefined,
         });
+        trackGoalOnce('chat_message', Goals.ChatMessage);
         setMessages((prev) => {
           // Echo already arrived and got rendered on its own — drop the optimistic copy.
           if (prev.some((m) => m.key !== key && m.messageId === res.messageId)) {

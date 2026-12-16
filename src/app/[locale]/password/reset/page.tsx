@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@/i18n/navigation';
 import apiService, { ApiError } from '@/services/api';
+import { Goals, trackGoal } from '@/utils/analytics';
 import { userKeys } from '@/contexts/UserContext';
 import type { User } from '@/services/types';
 import { useAsyncForm } from '@/hooks/useAsyncForm';
@@ -29,6 +30,7 @@ function ResetContent() {
 
   const { loading, error, handleSubmit } = useAsyncForm({
     onSuccess: () => {
+      trackGoal(Goals.PasswordReset);
       // The reset ended every session of the account, this browser's included —
       // the transport has already dropped the local tokens, and the cached user
       // has to go with them or the shell would keep rendering a signed-in one.

@@ -17,6 +17,7 @@ import { FormField, Input } from '@/components/ui/FormField';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { getDetailedErrorMessage, getErrorMessage } from '@/utils/error';
 import { connectionNameFromUrl } from '@/utils/connection-name';
+import { Goals, trackGoal } from '@/utils/analytics';
 import { parseHttpsUrl } from '@/utils/mcp-view';
 import { useAsyncForm } from '@/hooks/useAsyncForm';
 import { connectionsListOptions, useConnectionCacheActions } from '@/queries/connections';
@@ -182,6 +183,7 @@ export default function ConnectionSetupForm({
         }
         throw err;
       }
+      trackGoal(Goals.ConnectionCreate, { connector: connector.code });
 
       // Creation changes the whole account: the list is stale whatever happens
       // to the binding below, and on the OAuth path onSuccess never fires.

@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { usePrimaryHref } from '@/contexts/PrimaryOriginContext';
@@ -17,9 +18,15 @@ import {
   type PlanCatalogCode,
 } from '@/utils/plans';
 import { ArrowRightIcon, CheckIcon } from '@heroicons/react/24/outline';
+import { Goals, trackGoal } from '@/utils/analytics';
+import { resolvePurchaseEntry, type PurchaseEntry } from '@/utils/purchase-entry';
 import type { PublicUsagePlan } from '@/types';
 
 const warnedUnknownCodes = new Set<string>();
+
+const subscribe = () => () => {};
+const getEntrySnapshot = () => resolvePurchaseEntry(new URLSearchParams(window.location.search).get('from'));
+const getEntryServerSnapshot = (): PurchaseEntry => 'direct';
 
 const HERO_CTA_CLASS =
   'inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-7 py-3.5 font-medium text-accent-foreground shadow-lg shadow-accent/25 transition-colors hover:bg-accent/90';
@@ -36,10 +43,21 @@ export default function PlansPage() {
   const plan = useOwnUsagePlanQuery(user?.id);
   const publicPlans = usePublicUsagePlansQuery();
   const currentTier = planTierOf(plan.data);
+  const entry = useSyncExternalStore(subscribe, getEntrySnapshot, getEntryServerSnapshot);
   const registerHref = usePrimaryHref('/login', { mode: 'register' });
   const dashboardHref = usePrimaryHref('/dashboard');
-  const plusLoginHref = usePrimaryHref('/login', { next: '/plans/checkout?plan=plus' });
-  const proLoginHref = usePrimaryHref('/login', { next: '/plans/checkout?plan=pro' });
+  const plusLoginHref = usePrimaryHref('/login', {
+    next: `/plans/checkout?plan=plus&from=${entry}`,
+  });
+  const proLoginHref = usePrimaryHref('/login', {
+    next: `/plans/checkout?plan=pro&from=${entry}`,
+  });
+
+  useEffect(() => {
+    trackGoal(Goals.PlanView, {
+      entry: resolvePurchaseEntry(new URLSearchParams(window.location.search).get('from')),
+    });
+  }, []);
 
   // Paid plans must be present in both the backend list and the frontend
   // catalogue; free is a system plan the backend never lists, so it always
@@ -185,13 +203,15 @@ export default function PlansPage() {
                     ) : !user ? (
                       <Link
                         href={code === 'plus' ? plusLoginHref : proLoginHref}
+                        onClick={() => trackGoal(Goals.PlanSelect, { plan: code, entry })}
                         className={CTA_LINK_CLASS}
                       >
                         {t('pricing.signInToPay')}
                       </Link>
                     ) : (
                       <Link
-                        href={`/plans/checkout?plan=${code}`}
+                        href={`/plans/checkout?plan=${code}&from=${entry}`}
+                        onClick={() => trackGoal(Goals.PlanSelect, { plan: code, entry })}
                         className={highlighted ? CTA_LINK_CLASS : CTA_OUTLINE_LINK_CLASS}
                       >
                         {t('pricing.pay')}

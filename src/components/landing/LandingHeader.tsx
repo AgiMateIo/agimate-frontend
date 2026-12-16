@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Link, usePathname } from '@/i18n/navigation';
 import { useUser } from '@/contexts/UserContext';
 import { usePrimaryHref } from '@/contexts/PrimaryOriginContext';
+import { purchaseEntryForPath } from '@/utils/purchase-entry';
 import LocaleSwitcher from '@/components/ui/LocaleSwitcher';
 import ThemeSwitcher from '@/components/ui/ThemeSwitcher';
 import Logo from '@/components/ui/Logo';
@@ -70,6 +71,9 @@ export default function LandingHeader() {
 
   const appsActive = APPS.some((app) => inSection(pathname, app.href));
   const current = (active: boolean) => (active ? 'text-foreground' : '');
+  // The plans funnel records the page whose header sent the visitor to /plans.
+  const plansHref = `/plans?from=${purchaseEntryForPath(pathname)}`;
+  const hrefFor = (href: string) => (href === '/plans' ? plansHref : href);
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/40 backdrop-blur-md bg-background/80">
@@ -124,7 +128,7 @@ export default function LandingHeader() {
           {LINKS.slice(1).map((link) => (
             <Link
               key={link.href}
-              href={link.href}
+              href={hrefFor(link.href)}
               aria-current={inSection(pathname, link.section) ? 'page' : undefined}
               className={`${ROW_LINK_CLASS} ${current(inSection(pathname, link.section))}`}
             >
@@ -178,7 +182,7 @@ export default function LandingHeader() {
             ))}
             <span className="my-1 h-px w-24 bg-border/60" />
             {LINKS.slice(1).map((link) => (
-              <Link key={link.href} href={link.href} onClick={() => setMenuOpen(false)} className={MENU_LINK_CLASS}>
+              <Link key={link.href} href={hrefFor(link.href)} onClick={() => setMenuOpen(false)} className={MENU_LINK_CLASS}>
                 {t(link.label)}
               </Link>
             ))}

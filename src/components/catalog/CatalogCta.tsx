@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { hasStoredSession } from '@/services/api';
 import { usePrimaryHref } from '@/contexts/PrimaryOriginContext';
+import { Goals, trackGoal } from '@/utils/analytics';
 import { ArrowRightIcon } from '@heroicons/react/24/outline';
 
 const subscribe = () => () => {};
@@ -22,9 +23,15 @@ export function CatalogCta({ presetName }: { presetName: string }) {
   const registerHref = usePrimaryHref('/login', { mode: 'register', preset: presetName });
   const loginHref = usePrimaryHref('/login', { preset: presetName });
 
+  const trackCreate = () => trackGoal(Goals.CatalogAgentCta, { preset: presetName });
+
   if (signedIn) {
     return (
-      <Link href={`/dashboard/agents/create?preset=${encodeURIComponent(presetName)}`} className={PRIMARY_CLASS}>
+      <Link
+        href={`/dashboard/agents/create?preset=${encodeURIComponent(presetName)}`}
+        onClick={trackCreate}
+        className={PRIMARY_CLASS}
+      >
         {t('cta.create')}
         <ArrowRightIcon className="h-4 w-4" />
       </Link>
@@ -33,7 +40,7 @@ export function CatalogCta({ presetName }: { presetName: string }) {
 
   return (
     <div className="flex flex-col items-start gap-3">
-      <Link href={registerHref} className={PRIMARY_CLASS}>
+      <Link href={registerHref} onClick={trackCreate} className={PRIMARY_CLASS}>
         {t('cta.create')}
         <ArrowRightIcon className="h-4 w-4" />
       </Link>

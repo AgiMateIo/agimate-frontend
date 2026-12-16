@@ -3,34 +3,12 @@
 import Script from 'next/script';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
-
-// Публичный номер счётчика — намеренно в коде, а не в NEXT_PUBLIC_*:
-// Docker-сборка в CI не пробрасывает build-args, а NEXT_PUBLIC_* инлайнится
-// на этапе сборки, так что переменная окружения там просто не доедет.
-const COUNTER_ID = 111195543;
+import { COUNTER_ID, flushPendingGoals, isAnalyticsFree } from '@/utils/analytics';
 
 // Только на проде: в dev-режиме визиты с localhost иначе попадают в отчёты.
 // Проверка попадает в бандл как константа, так что вне прода весь компонент
 // вырезается сборщиком.
 const ENABLED = process.env.NODE_ENV === 'production';
-
-// Страницы без стороннего кода: согласие MCP-клиента выдаёт доступ к агенту.
-// Путь — с локалью, как его отдаёт `next/navigation`.
-export function isAnalyticsFree(pathname: string | null): boolean {
-  return !!pathname && /^\/[a-z]{2}\/mcp\/authorize(\/|$)/.test(pathname);
-}
-
-type YandexMetrikaFn = (
-  counterId: number,
-  action: string,
-  ...args: unknown[]
-) => void;
-
-declare global {
-  interface Window {
-    ym?: YandexMetrikaFn;
-  }
-}
 
 /**
  * Счётчик Яндекс.Метрики. Инициализируется с `defer: true`, поэтому первый и
@@ -44,6 +22,8 @@ export function YandexMetrika() {
 
   useEffect(() => {
     if (!ENABLED || off) return;
+    // The Script child mounts first, so its stub is already defined here.
+    flushPendingGoals();
     // Не href: в отчёте нужен полный URL со строкой запроса, но без фрагмента —
     // на /login-check в нём лежит ID refresh-токена, а trackHash выключен, так
     // что для отчётов hash всё равно ничего не значит.

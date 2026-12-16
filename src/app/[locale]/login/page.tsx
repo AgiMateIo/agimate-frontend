@@ -11,6 +11,8 @@ import { getApiBaseUrl } from '@/utils/api-url';
 import { rememberNextPath, safeNextPath } from '@/utils/next-path';
 import { currentReferralCode } from '@/utils/referral';
 import { isPendingPresetKind, isPresetName, rememberPendingPreset } from '@/utils/pending-preset';
+import { Goals, trackGoal } from '@/utils/analytics';
+import { entryFromCheckoutNext } from '@/utils/purchase-entry';
 import { providersForOrigin, type OfferedProvider } from '@/config/authProviders';
 import { useAsyncForm } from '@/hooks/useAsyncForm';
 import AuthShell from '@/components/landing/AuthShell';
@@ -52,6 +54,8 @@ function LoginContent() {
   // through the round trip instead of being stored anywhere).
   const searchParams = useSearchParams();
   const next = safeNextPath(searchParams.get('next'));
+  // Set only when sign-in is a step in the plans → checkout funnel.
+  const purchaseEntry = entryFromCheckoutNext(next);
   // A catalog preset: the dashboard opens the wizard or the connection form
   // with it after sign-in. `kind` says which; an absent one is an agent preset,
   // the only kind the catalog had before services were added.
@@ -117,6 +121,10 @@ function LoginContent() {
 
   const { loading: submitting, error, handleSubmit } = useAsyncForm({
     onSuccess: async () => {
+      trackGoal(Goals.SignIn, {
+        method: 'password',
+        ...(purchaseEntry ? { entry: purchaseEntry } : {}),
+      });
       await fetchUser();
       router.replace(next ?? '/dashboard');
     },
@@ -140,6 +148,7 @@ function LoginContent() {
 
   const registerForm = useAsyncForm({
     onSuccess: () => {
+      trackGoal(Goals.SignUp, purchaseEntry ? { entry: purchaseEntry } : undefined);
       setSent(true);
       setResent(false);
     },

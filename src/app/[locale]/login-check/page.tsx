@@ -7,6 +7,8 @@ import { useTranslations } from 'next-intl';
 import apiService from '@/services/api';
 import { takeRememberedNextPath } from '@/utils/next-path';
 import { clearReferralCode } from '@/utils/referral';
+import { Goals, trackGoal } from '@/utils/analytics';
+import { entryFromCheckoutNext } from '@/utils/purchase-entry';
 import { useUser } from '@/contexts/UserContext';
 import AuthShell from '@/components/landing/AuthShell';
 
@@ -63,7 +65,13 @@ function LoginCheckContent() {
     await fetchUser();
     // Where an interrupted flow wanted to go (consent page, MCP OAuth callback);
     // taken only now, so a network retry above doesn't lose it.
-    router.replace(takeRememberedNextPath() ?? '/dashboard');
+    const nextPath = takeRememberedNextPath();
+    const entry = entryFromCheckoutNext(nextPath);
+    trackGoal(Goals.SignIn, {
+      method: 'oauth',
+      ...(entry ? { entry } : {}),
+    });
+    router.replace(nextPath ?? '/dashboard');
     return null;
   }, [fetchUser, router]);
 

@@ -7,6 +7,7 @@ import { Link, useRouter } from '@/i18n/navigation';
 import apiService, { ApiError } from '@/services/api';
 import { useUser } from '@/contexts/UserContext';
 import { clearReferralCode } from '@/utils/referral';
+import { Goals, trackGoal } from '@/utils/analytics';
 import { useAsyncForm } from '@/hooks/useAsyncForm';
 import AuthShell from '@/components/landing/AuthShell';
 import AuthCard from '@/components/auth/AuthCard';
@@ -28,6 +29,7 @@ function ConfirmContent() {
 
   const { loading, error, handleSubmit } = useAsyncForm({
     onSuccess: async () => {
+      trackGoal(Goals.SignUpConfirmed);
       // The invite code travelled with the registration request and has had its
       // only chance to apply; keeping it would re-send it on the next sign-in.
       clearReferralCode();

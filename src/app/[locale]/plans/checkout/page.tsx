@@ -16,6 +16,8 @@ import { useUser } from '@/contexts/UserContext';
 import { useGrantUsagePlanGiftMutation, usePublicUsagePlansQuery } from '@/queries/usage-plans';
 import { ApiError } from '@/services/api';
 import { isCatalogCode } from '@/utils/plans';
+import { Goals, trackGoal } from '@/utils/analytics';
+import { resolvePurchaseEntry } from '@/utils/purchase-entry';
 import LandingBackground from '@/components/landing/LandingBackground';
 import LandingHeader from '@/components/landing/LandingHeader';
 import LandingFooter from '@/components/landing/LandingFooter';
@@ -122,6 +124,7 @@ function CheckoutContent() {
   const dashboardHref = usePrimaryHref('/dashboard');
 
   const rawPlan = (searchParams.get('plan') ?? '').toLowerCase();
+  const entry = resolvePurchaseEntry(searchParams.get('from'));
   const code = isCatalogCode(rawPlan) && rawPlan !== 'free' ? rawPlan : null;
   const backendPlan = code
     ? (publicPlans.data ?? []).find((p) => p.code.toLowerCase() === code) ?? null
@@ -144,13 +147,24 @@ function CheckoutContent() {
     router.replace(`/login?next=${encodeURIComponent(next)}`);
   }, [loading, user, pathname, query, router]);
 
+  // Identity, not the object: a background refetch of the public plans must not
+  // count the same checkout twice.
+  const backendPlanId = backendPlan?.id ?? null;
+  useEffect(() => {
+    if (!user || !code || !backendPlanId || granted) return;
+    trackGoal(Goals.CheckoutOpen, { plan: code, entry });
+  }, [user, code, backendPlanId, granted, entry]);
+
   const handlePay = () => {
     if (!code || !backendPlan) return;
     setErrorKey(null);
     grant.mutate(
       { userId: user?.id ?? '', planId: backendPlan.id },
       {
-        onSuccess: () => setGranted(true),
+        onSuccess: () => {
+          trackGoal(Goals.Purchase, { plan: code, method, entry });
+          setGranted(true);
+        },
         onError: (err) => {
           setErrorKey(giftErrorKey(err));
           if (err instanceof ApiError && (err.status === 404 || err.status === 409)) {
