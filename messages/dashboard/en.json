@@ -171,6 +171,8 @@
     "agentFilterLabel": "Agent",
     "allAgents": "All agents",
     "newSession": "New chat",
+    "menu": "Chat menu",
+    "sessions": "Chats",
     "selectAgentHint": "Select an agent to start a new chat",
     "loadingSessions": "Loading sessions...",
     "noSessions": "No sessions yet",

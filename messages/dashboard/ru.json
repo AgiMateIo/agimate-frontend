@@ -171,6 +171,8 @@
     "agentFilterLabel": "Агент",
     "allAgents": "Все агенты",
     "newSession": "Новый чат",
+    "menu": "Меню чата",
+    "sessions": "Чаты",
     "selectAgentHint": "Выберите агента, чтобы начать новый чат",
     "loadingSessions": "Загрузка сессий...",
     "noSessions": "Сессий пока нет",

@@ -6,6 +6,7 @@ import { Goals, trackGoalOnce } from '@/utils/analytics';
 import { getErrorMessage } from '@/utils/error';
 import type {
   ChatDirection,
+  ChatSessionResponse,
   SessionToolCallDescriptor,
   WebchatMessagePayload,
   ChatSessionMessageResponse,
@@ -87,11 +88,21 @@ const fromEvent = (p: WebchatMessagePayload): ThreadMessage => ({
 // without it a reply in flight looks like a conversation gone quiet), and its
 // live flips from `session.updated` move it afterwards.
 //
-// Switching sessions is a remount, not a reset: WebchatConversation is rendered
-// with `key={session.id}`, so `sessionId` is fixed for the life of this
-// hook and every "start over" below is plain initial state. Rendering the
-// consumer without that key would leave a new session showing the old thread.
-export function useWebchatThread(sessionId: string | null, running = false) {
+// Switching sessions is a remount, not a reset: WebchatConversation is keyed
+// per selection, so the hook's initial state is the session it opened with.
+// A draft starts with a null id and gets one on its first send — that transition
+// fills `threadSessionId` without re-seeding history.
+export function useWebchatThread(
+  sessionId: string | null,
+  running = false,
+  createSession?: () => Promise<ChatSessionResponse>,
+  onSessionCreated?: (session: ChatSessionResponse) => void,
+) {
+  const [threadSessionId, setThreadSessionId] = useState<string | null>(sessionId);
+  const threadSessionIdRef = useRef<string | null>(sessionId);
+  // Fixed at mount: a session created from a draft later fills `threadSessionId`
+  // but must not trigger the history seed a second time.
+  const [initialSessionId] = useState(sessionId);
   const [messages, setMessages] = useState<ThreadMessage[]>([]);
   const [loading, setLoading] = useState(!!sessionId);
   const [loadingOlder, setLoadingOlder] = useState(false);
@@ -157,11 +168,11 @@ export function useWebchatThread(sessionId: string | null, running = false) {
 
   // Seed the thread from history, once per mount.
   useEffect(() => {
-    if (!sessionId) return;
+    if (!initialSessionId) return;
 
     let cancelled = false;
     apiService
-      .getChatSessionMessages(sessionId, { page: 0, size: PAGE_SIZE })
+      .getChatSessionMessages(initialSessionId, { page: 0, size: PAGE_SIZE })
       .then((page) => {
         if (cancelled) return;
         const fresh = page.content.filter((m) => !seenHistoryIdsRef.current.has(historyMessageId(m)));
@@ -187,14 +198,14 @@ export function useWebchatThread(sessionId: string | null, running = false) {
       localPreviewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
       localPreviewUrlsRef.current = [];
     };
-  }, [sessionId]);
+  }, [initialSessionId]);
 
   const loadOlder = useCallback(async () => {
-    if (!sessionId || loadingOlderRef.current || !hasOlder) return;
+    if (!threadSessionId || loadingOlderRef.current || !hasOlder) return;
     loadingOlderRef.current = true;
     setLoadingOlder(true);
     try {
-      const page = await apiService.getChatSessionMessages(sessionId, {
+      const page = await apiService.getChatSessionMessages(threadSessionId, {
         page: pagesLoadedRef.current,
         size: PAGE_SIZE,
       });
@@ -209,7 +220,7 @@ export function useWebchatThread(sessionId: string | null, running = false) {
       loadingOlderRef.current = false;
       setLoadingOlder(false);
     }
-  }, [sessionId, hasOlder]);
+  }, [threadSessionId, hasOlder]);
 
   // Re-fetches the newest history page and refreshes attachment links on any
   // already-rendered message (matched by messageId). Signed `part.url`s expire
@@ -223,9 +234,9 @@ export function useWebchatThread(sessionId: string | null, running = false) {
   // messageId, and the caller retries with the URL it was handed. `null` says
   // the re-read itself failed.
   const refreshParts = useCallback(async (): Promise<Map<string, ChatPart[]> | null> => {
-    if (!sessionId) return null;
+    if (!threadSessionId) return null;
     try {
-      const page = await apiService.getChatSessionMessages(sessionId, { page: 0, size: PAGE_SIZE });
+      const page = await apiService.getChatSessionMessages(threadSessionId, { page: 0, size: PAGE_SIZE });
       const freshById = new Map(page.content.map((m) => [historyMessageId(m), m.parts ?? []]));
       setMessages((prev) =>
         prev.map((m) =>
@@ -239,11 +250,11 @@ export function useWebchatThread(sessionId: string | null, running = false) {
       // Swallow — the attachment falls back to a placeholder on repeated failure.
       return null;
     }
-  }, [sessionId]);
+  }, [threadSessionId]);
 
   const handleEvent = useCallback(
     (p: WebchatMessagePayload) => {
-      if (!sessionId || p.sessionId !== sessionId) return;
+      if (!threadSessionId || p.sessionId !== threadSessionId) return;
       if (processedEventIdsRef.current.has(p.messageId)) return;
       processedEventIdsRef.current.add(p.messageId);
       setLiveSeq((n) => n + 1);
@@ -288,7 +299,7 @@ export function useWebchatThread(sessionId: string | null, running = false) {
         return [...prev, fromEvent(p)];
       });
     },
-    [sessionId]
+    [threadSessionId]
   );
 
   // `parts` are optimistic attachment parts: already-uploaded files (real
@@ -297,7 +308,9 @@ export function useWebchatThread(sessionId: string | null, running = false) {
   const send = useCallback(
     async (text: string, parts: ChatPart[] = []): Promise<boolean> => {
       const trimmed = text.trim();
-      if (!sessionId || (!trimmed && parts.length === 0)) return false;
+      if ((!trimmed && parts.length === 0) || (!threadSessionIdRef.current && !createSession)) {
+        return false;
+      }
       const key = `local-${++localSeqRef.current}`;
       localPreviewUrlsRef.current.push(
         ...parts.map((p) => p.url).filter((url) => url.startsWith('blob:'))
@@ -324,7 +337,15 @@ export function useWebchatThread(sessionId: string | null, running = false) {
       setAwaitingReply(true);
       seededRunningRef.current = false;
       try {
-        const res = await apiService.sendWebchatMessage(sessionId, {
+        let targetId = threadSessionIdRef.current;
+        if (!targetId) {
+          const created = await createSession!();
+          targetId = created.id;
+          threadSessionIdRef.current = targetId;
+          setThreadSessionId(targetId);
+          onSessionCreated?.(created);
+        }
+        const res = await apiService.sendWebchatMessage(targetId, {
           text: trimmed || undefined,
           parts: parts.length > 0 ? parts.map((p) => ({ fileId: p.fileId })) : undefined,
         });
@@ -346,7 +367,7 @@ export function useWebchatThread(sessionId: string | null, running = false) {
         return false;
       }
     },
-    [sessionId]
+    [createSession, onSessionCreated]
   );
 
   // Stops the conversation, not a single run: the backend cancels by session,
@@ -354,20 +375,21 @@ export function useWebchatThread(sessionId: string | null, running = false) {
   // server-side, so a double press is harmless — the button still locks itself
   // into "stopping" until the turn ends.
   const stop = useCallback(async () => {
-    if (!sessionId || stopping) return;
+    if (!threadSessionId || stopping) return;
     setStopping(true);
     setStopError('');
     try {
       // `cancelled: 0` needs no branch: it means there was nothing left to
       // stop, which is exactly the state the disabled button already shows.
-      await apiService.cancelSessionRuns(sessionId);
+      await apiService.cancelSessionRuns(threadSessionId);
     } catch (err) {
       setStopping(false);
       setStopError(getErrorMessage(err, 'Failed to stop the agent'));
     }
-  }, [sessionId, stopping]);
+  }, [threadSessionId, stopping]);
 
   return {
+    sessionId: threadSessionId,
     messages,
     liveSeq,
     loading,

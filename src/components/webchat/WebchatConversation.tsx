@@ -11,7 +11,6 @@ import {
 } from 'react';
 import { useTranslations } from 'next-intl';
 import {
-  ArrowLeftIcon,
   ArrowUpIcon,
   ArrowUpTrayIcon,
   Cog6ToothIcon,
@@ -44,6 +43,7 @@ import { ChatStarters } from './ChatStarters';
 import FilePickerModal from '@/components/files/FilePickerModal';
 import RenameSessionModal from '@/components/sessions/RenameSessionModal';
 import ErrandsPanel from './ErrandsPanel';
+import WebchatMenu from './WebchatMenu';
 import { useComposerAttachments, MAX_ATTACHMENTS } from './useComposerAttachments';
 import { useComposerSending, useComposerStore, useComposerText } from './composerStore';
 import type { AgentType, WebchatMessagePayload, ChatSessionResponse } from '@/types';
@@ -58,10 +58,16 @@ interface WebchatConversationProps {
   // Closing and renaming both answer the enriched row — one handler puts either
   // back into the sessions list.
   onSessionUpdated: (updated: ChatSessionResponse) => void;
-  // Returns to the sessions list where the two panes can't share the screen
-  // (below `md`); the button that calls it is hidden from `md` up.
-  onBack?: () => void;
+  sessionsOpen: boolean;
+  onNewSession: () => void;
+  onToggleSessions: () => void;
+  // A draft (an empty `session.id`) creates its backend session on the first
+  // send; the page registers the new row without remounting this component.
+  onCreateSession?: () => Promise<ChatSessionResponse>;
+  onSessionCreated?: (session: ChatSessionResponse) => void;
 }
+
+const DRAFT_COMPOSER_KEY = '__draft__';
 
 // Progress lines are a running commentary of one agent turn, not separate
 // messages — they read as a block when packed tighter than real bubbles.
@@ -135,30 +141,40 @@ export default function WebchatConversation({
   agentName,
   agentType,
   onSessionUpdated,
-  onBack,
+  sessionsOpen,
+  onNewSession,
+  onToggleSessions,
+  onCreateSession,
+  onSessionCreated,
 }: WebchatConversationProps) {
   const t = useTranslations('Chat');
   const tCommon = useTranslations('Common');
   const tRuns = useTranslations('Runs');
   const router = useRouter();
-  const sessionId = session.id;
-  const thread = useWebchatThread(sessionId, session.isRunning);
-  const inlineViews = useInlineToolViews(sessionId, thread.messages, thread.liveSeq);
+  const thread = useWebchatThread(
+    session.id || null,
+    session.isRunning,
+    onCreateSession,
+    onSessionCreated
+  );
+  const sessionId = thread.sessionId;
+  const inlineViews = useInlineToolViews(sessionId ?? '', thread.messages, thread.liveSeq);
   const markRead = useMarkWebchatSessionRead();
   // Text, tray and the in-flight send live above this component: switching
   // sessions remounts it (`key={sessionId}` — the thread is built on that), and
   // a draft is not something to lose over a click on another conversation.
   const composerStore = useComposerStore();
-  const draft = useComposerText(sessionId);
-  const sending = useComposerSending(sessionId);
+  const [composerKey] = useState(() => sessionId ?? DRAFT_COMPOSER_KEY);
+  const draft = useComposerText(composerKey);
+  const sending = useComposerSending(composerKey);
   const setDraft = useCallback(
-    (text: string) => composerStore.setText(sessionId, text),
-    [composerStore, sessionId]
+    (text: string) => composerStore.setText(composerKey, text),
+    [composerStore, composerKey]
   );
   const [closing, setClosing] = useState(false);
   const [closeError, setCloseError] = useState('');
   const [renaming, setRenaming] = useState(false);
-  const composer = useComposerAttachments(sessionId);
+  const composer = useComposerAttachments(composerKey);
   // Depth counter for dragenter/dragleave pairs while a file hovers the pane.
   const [dragDepth, setDragDepth] = useState(0);
   const [showFilePicker, setShowFilePicker] = useState(false);
@@ -184,12 +200,15 @@ export default function WebchatConversation({
     offersStarters && starters.data && (starters.data.greeting || starters.data.starters.length > 0)
       ? starters.data
       : null;
+  // Empty chat with starters: the two blocks sit together near the bottom
+  // instead of stretching the composer away from the prompts.
+  const showsStarters = isEmpty && !!startersData;
 
   // Mark read on open only if something is unread; read once, since replies
   // arriving later are marked by the subscription below.
   const [unreadOnOpen] = useState(session.unreadCount > 0);
   useEffect(() => {
-    if (unreadOnOpen) markRead(sessionId);
+    if (unreadOnOpen && sessionId) markRead(sessionId);
   }, [markRead, sessionId, unreadOnOpen]);
 
   useWebchatSubscription(sessionId, {
@@ -199,7 +218,7 @@ export default function WebchatConversation({
       // A reply that lands while the user is looking at it is read on arrival:
       // otherwise leaving the chat would leave a badge for a message they
       // watched being written.
-      if (p.direction === 'AGENT') markRead(sessionId);
+      if (p.direction === 'AGENT' && sessionId) markRead(sessionId);
     },
   });
 
@@ -285,7 +304,7 @@ export default function WebchatConversation({
     const text = draft;
     const hasAttachments = composer.attachments.length > 0;
     if ((!text.trim() && !hasAttachments) || session.closedAt || sending) return;
-    composerStore.setSending(sessionId, true);
+    composerStore.setSending(composerKey, true);
     try {
       // Uploads start on file pick; here we only wait out the stragglers.
       const settled = await composer.waitForUploads();
@@ -302,7 +321,7 @@ export default function WebchatConversation({
       }
       composer.clearAfterSend();
     } finally {
-      composerStore.setSending(sessionId, false);
+      composerStore.setSending(composerKey, false);
     }
   };
 
@@ -310,11 +329,11 @@ export default function WebchatConversation({
   // and the draft and the tray are left as they were.
   const handleStarter = async (text: string) => {
     if (session.closedAt || sending) return;
-    composerStore.setSending(sessionId, true);
+    composerStore.setSending(composerKey, true);
     try {
       await thread.send(text);
     } finally {
-      composerStore.setSending(sessionId, false);
+      composerStore.setSending(composerKey, false);
     }
   };
 
@@ -360,6 +379,7 @@ export default function WebchatConversation({
   };
 
   const handleClose = async () => {
+    if (!sessionId) return;
     setClosing(true);
     setCloseError('');
     try {
@@ -397,16 +417,11 @@ export default function WebchatConversation({
           page-level agent header to give the conversation the full canvas. */}
       <div className="flex h-16 items-center justify-between gap-2 px-3 border-b border-border shrink-0 sm:gap-3 sm:px-4">
         <div className="flex items-center gap-2.5 min-w-0">
-          {onBack && (
-            <button
-              type="button"
-              onClick={onBack}
-              aria-label={tCommon('back')}
-              className="-ml-1 grid h-9 w-9 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-secondary hover:text-foreground md:hidden"
-            >
-              <ArrowLeftIcon className="h-5 w-5" />
-            </button>
-          )}
+          <WebchatMenu
+            sessionsOpen={sessionsOpen}
+            onNewSession={onNewSession}
+            onToggleSessions={onToggleSessions}
+          />
           <img src={getAgentAvatarUrl(agentName)} alt={agentName} className="h-8 w-8 rounded-lg shrink-0" />
           <div className="min-w-0">
             <div className="text-sm font-semibold text-foreground truncate">{agentName}</div>
@@ -422,6 +437,7 @@ export default function WebchatConversation({
             writing a message, and a header that keeps them visible spends its
             width on things used once per conversation. Closing is destructive
             enough to sit apart, at the bottom and in the error colour. */}
+        {sessionId && (
         <DropdownMenu
           items={[
             {
@@ -460,13 +476,14 @@ export default function WebchatConversation({
                 ]),
           ]}
         />
+        )}
       </div>
 
       {/* Whoever is working on this conversation besides the agent itself —
           its own copies and the agents of its team it handed work to — and
           whether any of them is still out. Renders nothing when it delegated
           nothing, which is every chat with an agent that has neither skill. */}
-      <ErrandsPanel sessionId={sessionId} agentId={session.agentId} />
+      {sessionId && <ErrandsPanel sessionId={sessionId} agentId={session.agentId} />}
 
       {/* Messages. `scrollbar-gutter: stable both-edges` keeps the reading
           column centred against the *pane*, not against the pane minus a
@@ -481,7 +498,11 @@ export default function WebchatConversation({
             line past ~75 characters stops scanning as a conversation.
             `shrink-0` because this is now a flex item: without it the column
             would be squeezed to fit instead of overflowing into a scroll. */}
-        <div className="mx-auto w-full max-w-3xl shrink-0 p-3 space-y-3 sm:p-4">
+        <div
+          className={`mx-auto w-full max-w-3xl shrink-0 p-3 space-y-3 sm:p-4 ${
+            showsStarters ? 'mt-auto' : ''
+          }`}
+        >
           {(thread.error || closeError) && <ErrorAlert>{thread.error || closeError}</ErrorAlert>}
 
           {thread.hasOlder && (
@@ -531,7 +552,7 @@ export default function WebchatConversation({
                         views={inlineViews.views}
                         descriptors={inlineViews.descriptors}
                         agentId={session.agentId}
-                        sessionId={sessionId}
+                        sessionId={sessionId ?? ''}
                         onResolve={inlineViews.resolve}
                       />
                     )}
@@ -570,8 +591,18 @@ export default function WebchatConversation({
             slab painted over it, so only the input's own box is opaque —
             everything around it is transparent and `pointer-events-none`, and
             scrolling or clicking in that margin reaches the messages behind. */}
-        <div className="pointer-events-none sticky bottom-0 z-10 mt-auto shrink-0">
-          <div className="mx-auto w-full max-w-3xl p-3 sm:p-4">
+        <div
+          className={`pointer-events-none sticky bottom-0 z-10 shrink-0 ${
+            showsStarters ? '' : 'mt-auto'
+          }`}
+        >
+          <div
+            className={`mx-auto w-full max-w-3xl ${
+              showsStarters
+                ? 'px-3 pt-3 pb-8 sm:px-4 sm:pt-4 sm:pb-10'
+                : 'p-3 sm:p-4'
+            }`}
+          >
             {(thread.sendError || thread.stopError) && (
               <div className="pointer-events-auto mb-2">
                 <ErrorAlert>{thread.sendError || thread.stopError}</ErrorAlert>

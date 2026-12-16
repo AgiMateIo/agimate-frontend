@@ -1,14 +1,14 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ChatBubbleOvalLeftEllipsisIcon, PlusIcon } from '@heroicons/react/24/outline';
+import { ChatBubbleOvalLeftEllipsisIcon } from '@heroicons/react/24/outline';
 import apiService from '@/services/api';
-import { Button } from '@/components/ui/Button';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import WebchatSessionsPane from '@/components/webchat/WebchatSessionsPane';
 import WebchatConversation from '@/components/webchat/WebchatConversation';
+import WebchatMenu from '@/components/webchat/WebchatMenu';
 import { WebchatComposerProvider } from '@/components/webchat/composerStore';
 import AgentMcpUnavailable from '@/components/agents/AgentMcpUnavailable';
 import { useAgentDetailSuspenseQuery } from '@/queries/agents';
@@ -18,7 +18,13 @@ import { usePinnedSelection } from '@/hooks/usePinnedSelection';
 import { useResyncEpoch } from '@/realtime/usePersonalChannel';
 import { getErrorMessage } from '@/utils/error';
 import { isMcpAgent } from '@/utils/agent';
-import type { AgentResponse } from '@/types';
+import { parseBackendDate } from '@/utils/date';
+import type { AgentResponse, ChatSessionResponse } from '@/types';
+
+// A conversation untouched for over an hour is not where the user left off.
+const STALE_SESSION_MS = 60 * 60 * 1000;
+const isSessionStale = (session: ChatSessionResponse) =>
+  Date.now() - parseBackendDate(session.lastActivityAt).getTime() > STALE_SESSION_MS;
 
 export default function AgentChatPage() {
   const agentId = useParams().id as string;
@@ -37,17 +43,19 @@ function AgentChatView({ agent }: { agent: AgentResponse }) {
   const t = useTranslations('Chat');
   const agentId = agent.id;
 
-  const [creating, setCreating] = useState(false);
-  const [actionError, setActionError] = useState('');
-  // Below `md` the two panes don't fit side by side, so one is shown at a time.
-  // The conversation wins by default — same reasoning as auto-selecting the
-  // newest session: land where the user left off, not on a picker.
-  const [mobilePane, setMobilePane] = useState<'list' | 'conversation'>('conversation');
+  const [sessionsOpen, setSessionsOpen] = useState(false);
+  // A new chat stays local until the first message is sent: no backend session
+  // appears just for opening the composer.
+  const [draftOpen, setDraftOpen] = useState(false);
+  // Remount key for explicit session switches / new chats. Creating a session
+  // from a draft keeps it unchanged so the draft conversation — and its
+  // optimistic first message — stays mounted.
+  const [viewSeq, setViewSeq] = useState(0);
+  const [initialViewDecided, setInitialViewDecided] = useState(false);
 
   const sessionsQuery = useWebchatSessionsQuery(agentId);
   const applySessionRow = useApplySessionRow();
 
-  const agentsById = useMemo(() => ({ [agent.id]: agent }), [agent]);
   const sessions = sessionsQuery.sessions;
   // Land straight in the newest conversation rather than an empty frame — the
   // backend sorts by lastActivityAt desc, so sessions[0] is where the user left
@@ -56,25 +64,79 @@ function AgentChatView({ agent }: { agent: AgentResponse }) {
   const [activeSession, setActiveSessionId] = usePinnedSelection(sessions);
   const resyncEpoch = useResyncEpoch();
 
-  const error =
-    actionError ||
-    (sessionsQuery.error ? getErrorMessage(sessionsQuery.error, 'Failed to load chat data') : '');
+  // Open on the newest conversation only while it is recent; once it has gone
+  // quiet for over an hour, the page lands on a fresh draft instead.
+  if (!initialViewDecided && !sessionsQuery.isPending) {
+    setInitialViewDecided(true);
+    const newest = sessions[0];
+    if (newest && isSessionStale(newest)) {
+      setDraftOpen(true);
+    }
+  }
 
-  const handleNewSession = async () => {
-    if (creating) return;
-    setCreating(true);
-    setActionError('');
-    try {
-      const session = await apiService.createWebchatSession(agentId);
+  const error = sessionsQuery.error
+    ? getErrorMessage(sessionsQuery.error, 'Failed to load chat data')
+    : '';
+
+  useEffect(() => {
+    if (!sessionsOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSessionsOpen(false);
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [sessionsOpen]);
+
+  const draftSession = useMemo<ChatSessionResponse>(
+    () => ({
+      id: '',
+      agentId,
+      channelId: null,
+      connectorCode: 'webchat',
+      parentSessionId: null,
+      title: null,
+      lastActivityAt: '',
+      closedAt: null,
+      createdAt: '',
+      unreadCount: 0,
+      lastMessage: null,
+      isRunning: false,
+    }),
+    [agentId],
+  );
+
+  const viewSession = draftOpen ? draftSession : activeSession;
+
+  const handleNewSession = () => {
+    setSessionsOpen(false);
+    if (draftOpen) return;
+    setDraftOpen(true);
+    setViewSeq((v) => v + 1);
+  };
+
+  const handleCreateSession = useCallback(
+    () => apiService.createWebchatSession(agentId),
+    [agentId],
+  );
+
+  const handleSessionCreated = useCallback(
+    (session: ChatSessionResponse) => {
       applySessionRow(session, true);
       setActiveSessionId(session.id);
-      setMobilePane('conversation');
-    } catch (err) {
-      setActionError(getErrorMessage(err, 'Failed to create session'));
-    } finally {
-      setCreating(false);
-    }
-  };
+      setDraftOpen(false);
+    },
+    [applySessionRow, setActiveSessionId],
+  );
+
+  const toggleSessions = () => setSessionsOpen((v) => !v);
+
+  const menu = (
+    <WebchatMenu
+      sessionsOpen={sessionsOpen}
+      onNewSession={handleNewSession}
+      onToggleSessions={toggleSessions}
+    />
+  );
 
   return (
     // Above the conversation's `key={sessionId}` remount on purpose: the draft
@@ -84,62 +146,66 @@ function AgentChatView({ agent }: { agent: AgentResponse }) {
       <div className="flex h-full min-h-[420px] flex-col gap-4">
         {error && <ErrorAlert>{error}</ErrorAlert>}
 
-        <div className="flex flex-1 min-h-0 bg-surface rounded-xl border border-border overflow-hidden">
-          {/* Both panes stay mounted; below `md` only one is displayed at a time. */}
-          <WebchatSessionsPane
-            className={mobilePane === 'list' ? 'flex' : 'hidden'}
-            agents={[agent]}
-            agentsById={agentsById}
-            selectedAgentId={agentId}
-            onAgentChange={() => {}}
-            sessions={sessions}
-            sessionsLoading={sessionsQuery.isPending}
-            activeSessionId={activeSession?.id ?? null}
-            onSelectSession={(sessionId) => {
-              setActiveSessionId(sessionId);
-              setMobilePane('conversation');
-            }}
-            onNewSession={handleNewSession}
-            creating={creating}
-            hasMoreSessions={sessionsQuery.hasNextPage}
-            loadingMoreSessions={sessionsQuery.isFetchingNextPage}
-            onLoadMoreSessions={() => sessionsQuery.fetchNextPage()}
-            hideAgentFilter
-          />
-
-          <div
-            className={`${mobilePane === 'conversation' ? 'flex' : 'hidden'} flex-1 min-w-0 flex-col md:flex`}
-          >
-            {activeSession ? (
+        <div className="relative flex flex-1 min-h-0 bg-surface rounded-xl border border-border overflow-hidden">
+          <div className="flex flex-1 min-w-0 flex-col">
+            {viewSession ? (
               <WebchatConversation
                 // The epoch rebuilds the thread from history after a reconnect
                 // that could not recover the messages it missed.
-                key={`${activeSession.id}:${resyncEpoch}`}
-                session={activeSession}
+                key={`${viewSeq}:${resyncEpoch}`}
+                session={viewSession}
                 agentName={agent.name}
                 agentType={agent.type}
                 onSessionUpdated={applySessionRow}
-                onBack={() => setMobilePane('list')}
+                sessionsOpen={sessionsOpen}
+                onNewSession={handleNewSession}
+                onToggleSessions={toggleSessions}
+                onCreateSession={draftOpen ? handleCreateSession : undefined}
+                onSessionCreated={draftOpen ? handleSessionCreated : undefined}
               />
             ) : sessionsQuery.isPending ? (
               <div className="flex-1 grid place-items-center text-sm text-muted">
                 {t('loadingSessions')}
               </div>
             ) : (
-              // Only reachable with zero sessions now that the newest one is
-              // auto-selected — so it opens the first chat instead of asking the
-              // user to pick from an empty list.
-              <div className="flex-1 flex flex-col items-center justify-center gap-3 text-center p-8">
-                <ChatBubbleOvalLeftEllipsisIcon className="h-12 w-12 text-muted/50" />
-                <div className="text-sm font-medium text-foreground">{t('noSessionsTitle')}</div>
-                <div className="text-sm text-muted max-w-sm">{t('noSessionsHint')}</div>
-                <Button onClick={handleNewSession} loading={creating}>
-                  <PlusIcon className="h-4 w-4" />
-                  {t('newSession')}
-                </Button>
-              </div>
+              <>
+                <div className="flex h-16 shrink-0 items-center border-b border-border px-3 sm:px-4">
+                  {menu}
+                </div>
+                {/* Only reachable with zero sessions now that the newest one is
+                    auto-selected. */}
+                <div className="flex-1 flex flex-col items-center justify-center gap-3 text-center p-8">
+                  <ChatBubbleOvalLeftEllipsisIcon className="h-12 w-12 text-muted/50" />
+                  <div className="text-sm font-medium text-foreground">{t('noSessionsTitle')}</div>
+                  <div className="text-sm text-muted max-w-sm">{t('noSessionsHint')}</div>
+                </div>
+              </>
             )}
           </div>
+
+          {sessionsOpen && (
+            <div
+              className="absolute inset-0 z-10 bg-black/30"
+              onClick={() => setSessionsOpen(false)}
+              aria-hidden="true"
+            />
+          )}
+          <WebchatSessionsPane
+            open={sessionsOpen}
+            onClose={() => setSessionsOpen(false)}
+            sessions={sessions}
+            sessionsLoading={sessionsQuery.isPending}
+            activeSessionId={draftOpen ? null : activeSession?.id ?? null}
+            onSelectSession={(sessionId) => {
+              setDraftOpen(false);
+              setActiveSessionId(sessionId);
+              setSessionsOpen(false);
+              setViewSeq((v) => v + 1);
+            }}
+            hasMoreSessions={sessionsQuery.hasNextPage}
+            loadingMoreSessions={sessionsQuery.isFetchingNextPage}
+            onLoadMoreSessions={() => sessionsQuery.fetchNextPage()}
+          />
         </div>
       </div>
     </WebchatComposerProvider>

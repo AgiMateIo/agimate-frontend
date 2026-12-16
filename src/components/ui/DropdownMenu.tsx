@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ComponentType, type SVGProps } from 'react';
 import { useTranslations } from 'next-intl';
-import { EllipsisVerticalIcon } from '@heroicons/react/24/outline';
+import { CheckIcon, EllipsisVerticalIcon } from '@heroicons/react/24/outline';
 
 export interface DropdownMenuItem {
   label: string;
@@ -13,6 +13,8 @@ export interface DropdownMenuItem {
   danger?: boolean;
   // Draws a divider above the item, separating it from the group before it.
   separated?: boolean;
+  // Toggle state — a check mark appears on the right when true.
+  checked?: boolean;
 }
 
 // The overflow menu for secondary actions: a header keeps one or two visible
@@ -103,6 +105,11 @@ export function DropdownMenu({
               >
                 {item.icon && <item.icon className="h-4 w-4 shrink-0" />}
                 {item.label}
+                {item.checked !== undefined && (
+                  <CheckIcon
+                    className={`ml-auto h-4 w-4 shrink-0 text-accent ${item.checked ? '' : 'invisible'}`}
+                  />
+                )}
               </button>
             </div>
           ))}

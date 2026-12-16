@@ -1,35 +1,23 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { PlusIcon } from '@heroicons/react/24/outline';
-import { Button } from '@/components/ui/Button';
-import { Select } from '@/components/ui/FormField';
+import { XMarkIcon } from '@heroicons/react/24/outline';
 import { formatDateTimeShort } from '@/utils/date';
-import type { AgentResponse, ChatSessionResponse } from '@/types';
+import type { ChatSessionResponse } from '@/types';
 import { Placeholder } from '@/components/ui/Placeholder';
 import { UnreadBadge } from '@/components/ui/UnreadBadge';
 
 interface WebchatSessionsPaneProps {
-  agents: AgentResponse[];
-  agentsById: Record<string, AgentResponse>;
-  selectedAgentId: string; // '' = all agents
-  onAgentChange: (agentId: string) => void;
+  open: boolean;
+  onClose: () => void;
   sessions: ChatSessionResponse[];
   sessionsLoading: boolean;
   activeSessionId: string | null;
   onSelectSession: (sessionId: string) => void;
-  onNewSession: () => void;
-  creating: boolean;
   // Sessions arrive one page at a time; older ones load on demand.
   hasMoreSessions?: boolean;
   loadingMoreSessions?: boolean;
   onLoadMoreSessions?: () => void;
-  // Agent-scoped chat (an agent's Chat section): the agent is fixed by the route,
-  // so hide the agent picker and always allow starting a session.
-  hideAgentFilter?: boolean;
-  // Display utility only (`flex`/`hidden`): below `md` the page shows one pane at
-  // a time. The width stays here so the pane always has a definite one.
-  className?: string;
 }
 
 // One line of "what was last said". Who said it matters as much as the text, so
@@ -45,76 +33,37 @@ function SessionPreview({ session }: { session: ChatSessionResponse }) {
 }
 
 export default function WebchatSessionsPane({
-  agents,
-  agentsById,
-  selectedAgentId,
-  onAgentChange,
+  open,
+  onClose,
   sessions,
   sessionsLoading,
   activeSessionId,
   onSelectSession,
-  onNewSession,
-  creating,
   hasMoreSessions = false,
   loadingMoreSessions = false,
   onLoadMoreSessions,
-  hideAgentFilter = false,
-  className = 'flex',
 }: WebchatSessionsPaneProps) {
   const t = useTranslations('Chat');
   const tCommon = useTranslations('Common');
 
   return (
-    // A definite width in both modes — full screen on a phone, a fixed column
-    // from `md` up. Never `flex-1`: a flex item's `min-width: auto` is its
-    // min-content, so a grow-based pane refuses to go narrower than its rows and
-    // spills over the conversation. The divider only exists next to one.
-    <div
-      className={`${className} w-full shrink-0 flex-col min-h-0 overflow-hidden border-border md:flex md:w-72 md:border-r`}
+    <aside
+      inert={!open}
+      aria-hidden={!open}
+      className={`absolute inset-y-0 left-0 z-20 flex w-72 max-w-full flex-col bg-surface border-r border-border shadow-xl transition-transform duration-200 ${
+        open ? 'translate-x-0' : '-translate-x-full'
+      }`}
     >
-      {/* One 4rem row, the same height as the conversation's header next to it
-          (and as the dashboard's top bar): the two dividers sit on one line, and
-          a step between them reads as a misaligned pane. Only the filterless
-          variant can promise that height — with the agent selector above the
-          button the header is as tall as its contents. */}
-      <div
-        className={`border-b border-border ${
-          hideAgentFilter ? 'flex h-16 shrink-0 items-center px-3 sm:px-4' : 'p-4 space-y-3'
-        }`}
-      >
-        {!hideAgentFilter && (
-          <div>
-            <label className="block text-xs font-medium text-muted mb-1">
-              {t('agentFilterLabel')}
-            </label>
-            <Select
-              size="sm"
-              value={selectedAgentId}
-              onChange={(e) => onAgentChange(e.target.value)}
-              className="focus:outline-none focus:ring-2 focus:ring-accent"
-            >
-              <option value="">{t('allAgents')}</option>
-              {agents.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-        )}
-        <Button
-          onClick={onNewSession}
-          loading={creating}
-          disabled={!selectedAgentId}
-          className="w-full"
-          title={!selectedAgentId ? t('selectAgentHint') : undefined}
+      <div className="flex h-16 shrink-0 items-center justify-between border-b border-border px-3 sm:px-4">
+        <span className="text-sm font-semibold text-foreground">{t('sessions')}</span>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label={tCommon('close')}
+          className="grid h-9 w-9 place-items-center rounded-lg text-muted transition-colors hover:bg-surface-secondary hover:text-foreground"
         >
-          <PlusIcon className="h-4 w-4" />
-          {t('newSession')}
-        </Button>
-        {!hideAgentFilter && !selectedAgentId && (
-          <p className="text-xs text-muted">{t('selectAgentHint')}</p>
-        )}
+          <XMarkIcon className="h-5 w-5" />
+        </button>
       </div>
 
       <div className="flex-1 overflow-y-auto min-h-0 p-2 space-y-1">
@@ -126,7 +75,6 @@ export default function WebchatSessionsPane({
           <>
             {sessions.map((s) => {
               const isActive = s.id === activeSessionId;
-              const agentName = agentsById[s.agentId]?.name ?? s.agentId.slice(0, 8);
               // The open conversation is being read right now: it is marked read
               // on open and on every arriving reply, so a count that survives a
               // refetch racing that call is stale by definition.
@@ -181,9 +129,6 @@ export default function WebchatSessionsPane({
                       <UnreadBadge count={unread ? s.unreadCount : 0} />
                     </span>
                   </div>
-                  {!hideAgentFilter && (
-                    <div className="mt-0.5 truncate text-[11px] text-muted">{agentName}</div>
-                  )}
                 </button>
               );
             })}
@@ -200,6 +145,6 @@ export default function WebchatSessionsPane({
           </>
         )}
       </div>
-    </div>
+    </aside>
   );
 }
