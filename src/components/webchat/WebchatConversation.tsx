@@ -29,6 +29,7 @@ import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import { getAgentAvatarUrl } from '@/utils/avatar';
 import { formatDateTimeShort } from '@/utils/date';
 import { getErrorMessage } from '@/utils/error';
+import { hasOwnErrorUi } from '@/utils/message-error';
 import { useWebchatSubscription } from '@/realtime/useWebchatSubscription';
 import { useMarkWebchatSessionRead } from '@/queries/webchat';
 import { useAgentStartersQuery, useHideAgentStarterMutation } from '@/queries/agents';
@@ -90,6 +91,7 @@ function MessageRow({
 
   const isUser = message.direction === 'USER';
   const isError = message.stream === 'error';
+  const ownErrorBody = isError && hasOwnErrorUi(message.error);
   return (
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
       <div
@@ -101,7 +103,7 @@ function MessageRow({
               : 'bg-surface-secondary text-foreground'
         }`}
       >
-        {message.text && (
+        {message.text && !ownErrorBody && (
           <div className="text-sm">
             <ChatMessageText text={message.text} />
           </div>

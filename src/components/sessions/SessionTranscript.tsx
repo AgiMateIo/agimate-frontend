@@ -8,6 +8,7 @@ import { useSessionMessagesQuery } from '@/queries/chat-sessions';
 import { formatDate } from '@/utils/date';
 import { getErrorMessage } from '@/utils/error';
 import { parseErrandRequest } from '@/utils/errand';
+import { hasOwnErrorUi } from '@/utils/message-error';
 import { ErrandRequestCard } from './ErrandRequestCard';
 import InlineToolCalls from './InlineToolCalls';
 import MessageErrorAction from './MessageErrorAction';
@@ -138,6 +139,7 @@ export default function SessionTranscript({
               // which this view has no way to show yet.
               const outgoing = m.direction === 'AGENT';
               const isError = m.stream === 'error';
+              const ownErrorBody = isError && hasOwnErrorUi(m.error);
               return (
                 <div key={m.id}>
                   <div className={`flex ${outgoing ? 'justify-end' : 'justify-start'}`}>
@@ -150,9 +152,11 @@ export default function SessionTranscript({
                             : 'bg-surface-secondary text-foreground'
                       }`}
                     >
-                      <div className="text-sm whitespace-pre-wrap break-words">
-                        {m.text ?? t('messageAttachmentOnly')}
-                      </div>
+                      {!ownErrorBody && (
+                        <div className="text-sm whitespace-pre-wrap break-words">
+                          {m.text ?? t('messageAttachmentOnly')}
+                        </div>
+                      )}
                       {isError && <MessageErrorAction error={m.error} />}
                       <div
                         className={`mt-1 text-[10px] ${
