@@ -35,6 +35,10 @@
   --accent-glow: #2283914d;
   /* Mocha at 20% — peak tint of one landing gradient layer. They overlap, so the backdrop reaches higher. */
   --aurora-tint: #a4776433;
+  /* Mocha at 11% — warm bloom on the chat canvas. Far quieter than the landing aurora: text sits on it all day. */
+  --chat-glow-warm: #a477641c;
+  /* Accent at 12% — cool counter-bloom on the chat canvas. */
+  --chat-glow-accent: #2283911f;
   /* The dark theme separates surfaces with border and tone, not shadow. */
   --card-shadow: none;
 
@@ -87,6 +91,10 @@
     --accent-glow: #1c69754d;
     /* Mocha at 38% — the light ground needs more tint to show the same bloom. */
     --aurora-tint: #a4776461;
+    /* Mocha at 12% — warm bloom on the chat canvas. Far quieter than the landing aurora: text sits on it all day. */
+    --chat-glow-warm: #a477641f;
+    /* Accent at 8% — cool counter-bloom on the chat canvas. */
+    --chat-glow-accent: #1c697514;
     --card-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
   }
 }
@@ -117,6 +125,10 @@
   --accent-glow: #1c69754d;
   /* Mocha at 38% — the light ground needs more tint to show the same bloom. */
   --aurora-tint: #a4776461;
+  /* Mocha at 12% — warm bloom on the chat canvas. Far quieter than the landing aurora: text sits on it all day. */
+  --chat-glow-warm: #a477641f;
+  /* Accent at 8% — cool counter-bloom on the chat canvas. */
+  --chat-glow-accent: #1c697514;
   --card-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
 }
 
@@ -142,6 +154,8 @@
   --color-mark-plate-bloom: var(--mark-plate-bloom);
   --color-accent-glow: var(--accent-glow);
   --color-aurora-tint: var(--aurora-tint);
+  --color-chat-glow-warm: var(--chat-glow-warm);
+  --color-chat-glow-accent: var(--chat-glow-accent);
   --shadow-card: var(--card-shadow);
   /* Not tokens: next/font sets these at runtime. */
   --font-sans: var(--font-brand-sans);

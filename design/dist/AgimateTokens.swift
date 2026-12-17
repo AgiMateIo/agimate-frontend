@@ -29,6 +29,8 @@ public enum AgimateTokens {
             public static let markPlateBloom = Color(.sRGB, red: 0.6431, green: 0.4667, blue: 0.3922, opacity: 0.6196)
             public static let accentGlow = Color(.sRGB, red: 0.1333, green: 0.5137, blue: 0.5686, opacity: 0.3020)
             public static let auroraTint = Color(.sRGB, red: 0.6431, green: 0.4667, blue: 0.3922, opacity: 0.2000)
+            public static let chatGlowWarm = Color(.sRGB, red: 0.6431, green: 0.4667, blue: 0.3922, opacity: 0.1098)
+            public static let chatGlowAccent = Color(.sRGB, red: 0.1333, green: 0.5137, blue: 0.5686, opacity: 0.1216)
         }
         public enum Light {
             public static let background = Color(.sRGB, red: 0.9725, green: 0.9686, blue: 0.9608, opacity: 1.0)
@@ -52,6 +54,8 @@ public enum AgimateTokens {
             public static let markPlateBloom = Color(.sRGB, red: 0.5412, green: 0.3843, blue: 0.3137, opacity: 0.6196)
             public static let accentGlow = Color(.sRGB, red: 0.1098, green: 0.4118, blue: 0.4588, opacity: 0.3020)
             public static let auroraTint = Color(.sRGB, red: 0.6431, green: 0.4667, blue: 0.3922, opacity: 0.3804)
+            public static let chatGlowWarm = Color(.sRGB, red: 0.6431, green: 0.4667, blue: 0.3922, opacity: 0.1216)
+            public static let chatGlowAccent = Color(.sRGB, red: 0.1098, green: 0.4118, blue: 0.4588, opacity: 0.0784)
         }
     }
 

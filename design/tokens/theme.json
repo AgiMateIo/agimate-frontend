@@ -30,6 +30,8 @@
       "mark-plate-bloom": { "$value": "#a477649e", "$description": "Mocha at 62% — the warm bloom in the tile's far corner, laid over the plate ramp rather than mixed into it, which is what keeps it a glow instead of the brown wedge a third stop turns into by 28 px. This is the one place the warm ink reaches the identity, and it stays under the mark, never inside it." },
       "accent-glow": { "$value": "#2283914d", "$description": "Accent at 30% — the agent-activate halo. Alpha is baked in; there is no alpha channel in the CSS var otherwise." },
       "aurora-tint": { "$value": "#a4776433", "$description": "Mocha at 20% — peak tint of one landing gradient layer. They overlap, so the backdrop reaches higher." },
+      "chat-glow-warm": { "$value": "#a477641c", "$description": "Mocha at 11% — warm bloom on the chat canvas. Far quieter than the landing aurora: text sits on it all day." },
+      "chat-glow-accent": { "$value": "#2283911f", "$description": "Accent at 12% — cool counter-bloom on the chat canvas." },
       "card-shadow": { "$type": "shadow", "$value": "none", "$description": "The dark theme separates surfaces with border and tone, not shadow." }
     },
     "light": {
@@ -57,6 +59,8 @@
       "mark-plate-bloom":  { "$value": "#8a62509e", "$description": "Mocha 600 rather than 500: the light theme's plate is darker, and the 500 bloom washes out against it." },
       "accent-glow":       { "$value": "#1c69754d" },
       "aurora-tint": { "$value": "#a4776461", "$description": "Mocha at 38% — the light ground needs more tint to show the same bloom." },
+      "chat-glow-warm": { "$value": "#a477641f", "$description": "Mocha at 12% — warm bloom on the chat canvas. Far quieter than the landing aurora: text sits on it all day." },
+      "chat-glow-accent": { "$value": "#1c697514", "$description": "Accent at 8% — cool counter-bloom on the chat canvas." },
       "card-shadow": { "$type": "shadow", "$value": "0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04)" }
     }
   }

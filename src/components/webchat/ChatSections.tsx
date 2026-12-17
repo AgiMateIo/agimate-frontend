@@ -4,10 +4,8 @@ import { useEffect, useRef, useState, type AnimationEvent } from 'react';
 import { useTranslations } from 'next-intl';
 import type { AgentStarter, AgentStartersResponse, ChatSessionResponse } from '@/types';
 import { WebchatSessionRow } from './WebchatSessionRow';
-import { StarterItem, starterKey } from './ChatStarterItem';
+import { StarterList } from './ChatStarters';
 
-// How many starters the section lists before "show more".
-const STARTERS_PREVIEW = 6;
 // Safety net for the animation-end handler; matches the chat-panel-* durations.
 const SLIDE_FALLBACK_MS = 400;
 type Section = 'dialogs' | 'starters';
@@ -52,8 +50,6 @@ export function ChatSections({
   };
   useEffect(() => clearSlideTimer, []);
 
-  const shownStarters = startersExpanded ? starters : starters.slice(0, STARTERS_PREVIEW);
-  const restStarters = starters.length - shownStarters.length;
   const hasStarters = starters.length > 0;
   const activeTab: Section = hasStarters ? tab : 'dialogs';
   const tabClass = (active: boolean) =>
@@ -87,7 +83,7 @@ export function ChatSections({
   };
 
   const renderPanel = (section: Section) => (
-    <section className="rounded-xl bg-surface p-2">
+    <section className="rounded-xl bg-surface/80 p-2 backdrop-blur-sm">
       {section === 'dialogs' ? (
         <>
           <div className="flex flex-col gap-1">
@@ -111,29 +107,14 @@ export function ChatSections({
           )}
         </>
       ) : (
-        <>
-          <ul className="flex flex-col gap-1">
-            {shownStarters.map((starter) => (
-              <StarterItem
-                key={starterKey(starter)}
-                starter={starter}
-                disabled={disabled}
-                onPick={onPick}
-                onHide={onHide}
-                className="w-full"
-              />
-            ))}
-          </ul>
-          {restStarters > 0 && (
-            <button
-              type="button"
-              onClick={() => setStartersExpanded(true)}
-              className="mt-1 w-full py-1 text-xs text-accent transition-colors hover:text-accent/80"
-            >
-              {t('moreStarters', { count: restStarters })}
-            </button>
-          )}
-        </>
+        <StarterList
+          starters={starters}
+          disabled={disabled}
+          onPick={onPick}
+          onHide={onHide}
+          expanded={startersExpanded}
+          onExpand={() => setStartersExpanded(true)}
+        />
       )}
     </section>
   );
@@ -144,7 +125,7 @@ export function ChatSections({
         <div
           role="group"
           aria-label={t('sectionsLabel')}
-          className="flex w-full rounded-xl bg-surface-secondary p-1"
+          className="flex w-full rounded-xl bg-surface-secondary/80 p-1 backdrop-blur-sm"
         >
           <button
             type="button"

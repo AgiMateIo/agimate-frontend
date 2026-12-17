@@ -109,9 +109,13 @@ function MessageRow({
   return (
     <div className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
       <div
-        className={`max-w-[85%] rounded-lg px-3 py-2 sm:max-w-[80%] ${
+        className={`max-w-[85%] px-3 py-2 sm:max-w-[80%] ${
+          isUser ? 'rounded-2xl rounded-br-md' : 'rounded-2xl rounded-bl-md'
+        } ${
           isUser
-            ? `bg-accent text-accent-foreground ${message.pending ? 'opacity-60' : ''}`
+            ? `bg-accent/15 dark:bg-accent/30 text-foreground border border-accent/25 ${
+                message.pending ? 'opacity-60' : ''
+              }`
             : isError
               ? 'bg-error/10 text-error border border-error/30'
               : 'bg-surface-secondary text-foreground'
@@ -132,11 +136,7 @@ function MessageRow({
             />
           </div>
         )}
-        <div
-          className={`mt-1 text-[10px] ${
-            isUser ? 'text-accent-foreground/70' : isError ? 'text-error/70' : 'text-muted'
-          }`}
-        >
+        <div className={`mt-1 text-[10px] ${isError ? 'text-error/70' : 'text-muted'}`}>
           {formatDateTimeShort(message.createdAt)}
         </div>
       </div>
@@ -422,7 +422,7 @@ export default function WebchatConversation({
         </div>
       )}
       {session.closedAt ? (
-        <div className="pointer-events-auto rounded-2xl border border-border bg-background/80 py-2 text-center text-sm text-muted backdrop-blur-md">
+        <div className="pointer-events-auto rounded-2xl border border-border bg-surface/75 py-2 text-center text-sm text-muted shadow-card backdrop-blur-xl">
           {t('sessionClosedNotice')}
         </div>
       ) : (
@@ -441,7 +441,7 @@ export default function WebchatConversation({
               upwards and everything else lines up along its bottom edge.
               Translucent + blurred, so a message passing underneath stays
               present without being readable through the input. */}
-          <div className="pointer-events-auto rounded-2xl border border-border bg-background/80 backdrop-blur-md transition-colors focus-within:border-accent/60 focus-within:ring-1 focus-within:ring-accent/40">
+          <div className="pointer-events-auto rounded-2xl border border-border bg-surface/75 shadow-card backdrop-blur-xl transition-colors focus-within:border-accent/60 focus-within:ring-1 focus-within:ring-accent/40">
             {/* The field is inset from the corner instead of filling it: past
                 the row cap its scrollbar is drawn hard against the element's
                 own edge, and a square scrollbar track in a rounded corner
@@ -555,7 +555,7 @@ export default function WebchatConversation({
       )}
       {/* Header — carries the agent identity, since the chat section drops the
           page-level agent header to give the conversation the full canvas. */}
-      <div className="flex h-16 items-center justify-between gap-2 px-3 border-b border-border shrink-0 sm:gap-3 sm:px-4">
+      <div className="flex h-16 items-center justify-between gap-2 border-b border-border bg-surface px-3 shrink-0 sm:gap-3 sm:px-4">
         <div className="flex items-center gap-2.5 min-w-0">
           <img src={getAgentAvatarUrl(agentName)} alt={agentName} className="h-8 w-8 rounded-lg shrink-0" />
           <div className="min-w-0">
@@ -632,7 +632,7 @@ export default function WebchatConversation({
       <div
         ref={listRef}
         onScroll={handleScroll}
-        className="flex flex-1 flex-col overflow-y-auto min-h-0 [scrollbar-gutter:stable_both-edges]"
+        className="chat-canvas flex flex-1 flex-col overflow-y-auto min-h-0 [scrollbar-gutter:stable_both-edges]"
       >
         {/* Reading column: the pane is as wide as the window allows, but a chat
             line past ~75 characters stops scanning as a conversation.

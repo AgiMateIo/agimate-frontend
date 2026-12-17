@@ -28,6 +28,8 @@ export const theme = {
     "mark-plate-bloom": "#a477649e",
     "accent-glow": "#2283914d",
     "aurora-tint": "#a4776433",
+    "chat-glow-warm": "#a477641c",
+    "chat-glow-accent": "#2283911f",
     "card-shadow": "none",
   },
   light: {
@@ -52,6 +54,8 @@ export const theme = {
     "mark-plate-bloom": "#8a62509e",
     "accent-glow": "#1c69754d",
     "aurora-tint": "#a4776461",
+    "chat-glow-warm": "#a477641f",
+    "chat-glow-accent": "#1c697514",
     "card-shadow": "0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04)",
   },
 } as const;

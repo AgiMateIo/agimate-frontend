@@ -154,6 +154,35 @@ body {
   animation: chat-panel-out-right 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
+/* Chat canvas — two soft, static blooms over the surface: warm from the top
+   right, accent from the bottom left. Quiet enough to sit behind text all day;
+   the landing aurora is far louder on purpose. */
+.chat-canvas {
+  background-color: var(--surface);
+  background-image:
+    radial-gradient(60% 55% at 85% 0%, var(--chat-glow-warm), transparent 70%),
+    radial-gradient(55% 50% at 10% 100%, var(--chat-glow-accent), transparent 70%);
+}
+
+/* New-chat hero: a blurred bloom and a fading dot grid behind the greeting —
+   one visual centre for the welcome screen. */
+.chat-hero-glow {
+  background-image:
+    radial-gradient(closest-side, var(--aurora-tint), transparent 70%),
+    radial-gradient(closest-side, var(--accent-glow), transparent 70%);
+  background-position: 30% 50%, 70% 50%;
+  background-size: 65% 100%, 50% 80%;
+  background-repeat: no-repeat;
+  filter: blur(24px);
+}
+
+.chat-hero-dots {
+  background-image: radial-gradient(var(--border) 1px, transparent 1px);
+  background-size: 18px 18px;
+  -webkit-mask-image: radial-gradient(closest-side, black 30%, transparent);
+  mask-image: radial-gradient(closest-side, black 30%, transparent);
+}
+
 /* Landing background — an "aurora": three soft elliptical gradients, each
    rotating continuously at its own rate. Rotation is what sells it as flowing.
    A rotating ellipse sweeps its own silhouette, and where two layers overlap

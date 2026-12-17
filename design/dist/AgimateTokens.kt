@@ -32,6 +32,8 @@ object AgimateTokens {
             val markPlateBloom = Color(0x9EA47764)
             val accentGlow = Color(0x4D228391)
             val auroraTint = Color(0x33A47764)
+            val chatGlowWarm = Color(0x1CA47764)
+            val chatGlowAccent = Color(0x1F228391)
         }
 
         object Light {
@@ -56,6 +58,8 @@ object AgimateTokens {
             val markPlateBloom = Color(0x9E8A6250)
             val accentGlow = Color(0x4D1C6975)
             val auroraTint = Color(0x61A47764)
+            val chatGlowWarm = Color(0x1FA47764)
+            val chatGlowAccent = Color(0x141C6975)
         }
     }
 
