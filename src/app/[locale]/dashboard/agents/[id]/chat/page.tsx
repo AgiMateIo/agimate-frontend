@@ -3,12 +3,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ChatBubbleOvalLeftEllipsisIcon } from '@heroicons/react/24/outline';
 import apiService from '@/services/api';
 import { ErrorAlert } from '@/components/ui/ErrorAlert';
 import WebchatSessionsPane from '@/components/webchat/WebchatSessionsPane';
 import WebchatConversation from '@/components/webchat/WebchatConversation';
-import WebchatMenu from '@/components/webchat/WebchatMenu';
 import { WebchatComposerProvider } from '@/components/webchat/composerStore';
 import AgentMcpUnavailable from '@/components/agents/AgentMcpUnavailable';
 import { useAgentDetailSuspenseQuery } from '@/queries/agents';
@@ -64,13 +62,14 @@ function AgentChatView({ agent }: { agent: AgentResponse }) {
   const [activeSession, setActiveSessionId] = usePinnedSelection(sessions);
   const resyncEpoch = useResyncEpoch();
 
-  // Open on the newest conversation only while it is recent; once it has gone
-  // quiet for over an hour, the page lands on a fresh draft instead — unless
-  // some conversation still has unread messages, then that one wins.
+  // Open on the newest conversation only while it is recent and there is one;
+  // no sessions at all or a newest one gone quiet for over an hour lands on a
+  // fresh draft instead — unless some conversation still has unread messages,
+  // then that one wins.
   if (!initialViewDecided && !sessionsQuery.isPending) {
     setInitialViewDecided(true);
     const newest = sessions[0];
-    if (newest && isSessionStale(newest)) {
+    if (!newest || isSessionStale(newest)) {
       const unread = sessions.find((s) => s.unreadCount > 0);
       if (unread) {
         setActiveSessionId(unread.id);
@@ -136,14 +135,6 @@ function AgentChatView({ agent }: { agent: AgentResponse }) {
 
   const toggleSessions = () => setSessionsOpen((v) => !v);
 
-  const menu = (
-    <WebchatMenu
-      sessionsOpen={sessionsOpen}
-      onNewSession={handleNewSession}
-      onToggleSessions={toggleSessions}
-    />
-  );
-
   return (
     // Above the conversation's `key={sessionId}` remount on purpose: the draft
     // text and the attachment tray of every session opened on this screen live
@@ -169,23 +160,10 @@ function AgentChatView({ agent }: { agent: AgentResponse }) {
                 onCreateSession={draftOpen ? handleCreateSession : undefined}
                 onSessionCreated={draftOpen ? handleSessionCreated : undefined}
               />
-            ) : sessionsQuery.isPending ? (
+            ) : (
               <div className="flex-1 grid place-items-center text-sm text-muted">
                 {t('loadingSessions')}
               </div>
-            ) : (
-              <>
-                <div className="flex h-16 shrink-0 items-center border-b border-border px-3 sm:px-4">
-                  {menu}
-                </div>
-                {/* Only reachable with zero sessions now that the newest one is
-                    auto-selected. */}
-                <div className="flex-1 flex flex-col items-center justify-center gap-3 text-center p-8">
-                  <ChatBubbleOvalLeftEllipsisIcon className="h-12 w-12 text-muted/50" />
-                  <div className="text-sm font-medium text-foreground">{t('noSessionsTitle')}</div>
-                  <div className="text-sm text-muted max-w-sm">{t('noSessionsHint')}</div>
-                </div>
-              </>
             )}
           </div>
 

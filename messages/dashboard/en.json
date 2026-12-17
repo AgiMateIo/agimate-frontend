@@ -183,8 +183,6 @@
     "previewAttachment": "Attachment",
     "previewEmpty": "No messages yet",
     "unreadCount": "{count, plural, one {# unread message} other {# unread messages}}",
-    "noSessionsTitle": "No conversations yet",
-    "noSessionsHint": "Start a new chat to talk to this agent right here",
     "loadingMessages": "Loading messages...",
     "noMessages": "No messages yet — say hello!",
     "agentThinking": "Agent is working...",
