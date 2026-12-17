@@ -65,12 +65,18 @@ function AgentChatView({ agent }: { agent: AgentResponse }) {
   const resyncEpoch = useResyncEpoch();
 
   // Open on the newest conversation only while it is recent; once it has gone
-  // quiet for over an hour, the page lands on a fresh draft instead.
+  // quiet for over an hour, the page lands on a fresh draft instead — unless
+  // some conversation still has unread messages, then that one wins.
   if (!initialViewDecided && !sessionsQuery.isPending) {
     setInitialViewDecided(true);
     const newest = sessions[0];
     if (newest && isSessionStale(newest)) {
-      setDraftOpen(true);
+      const unread = sessions.find((s) => s.unreadCount > 0);
+      if (unread) {
+        setActiveSessionId(unread.id);
+      } else {
+        setDraftOpen(true);
+      }
     }
   }
 
