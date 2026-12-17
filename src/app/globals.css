@@ -116,6 +116,44 @@ body {
   animation: sidebar-slide-back 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
+/* New-chat section switcher — panels slide sideways so switching tabs reads as
+   scrolling one section out and the next one in. */
+@keyframes chat-panel-in-right {
+  from { transform: translateX(100%); }
+  to   { transform: translateX(0); }
+}
+
+@keyframes chat-panel-out-left {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-100%); }
+}
+
+@keyframes chat-panel-in-left {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(0); }
+}
+
+@keyframes chat-panel-out-right {
+  from { transform: translateX(0); }
+  to   { transform: translateX(100%); }
+}
+
+.animate-chat-panel-in-right {
+  animation: chat-panel-in-right 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.animate-chat-panel-out-left {
+  animation: chat-panel-out-left 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.animate-chat-panel-in-left {
+  animation: chat-panel-in-left 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.animate-chat-panel-out-right {
+  animation: chat-panel-out-right 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
 /* Landing background — an "aurora": three soft elliptical gradients, each
    rotating continuously at its own rate. Rotation is what sells it as flowing.
    A rotating ellipse sweeps its own silhouette, and where two layers overlap
@@ -280,10 +318,21 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .animate-sidebar-forward,
   .animate-sidebar-back,
+  .animate-chat-panel-in-right,
+  .animate-chat-panel-out-left,
+  .animate-chat-panel-in-left,
+  .animate-chat-panel-out-right,
   .animate-aurora-1,
   .animate-aurora-2,
   .animate-aurora-3 {
     animation: none;
+  }
+
+  /* The switcher swaps panels instantly in JS; never let an outgoing panel
+     paint over the incoming one if one is ever rendered here. */
+  .animate-chat-panel-out-left,
+  .animate-chat-panel-out-right {
+    display: none;
   }
 
   .reveal {

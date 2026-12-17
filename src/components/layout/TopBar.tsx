@@ -28,6 +28,9 @@ export default function TopBar({
   onMenuClick?: () => void;
 }) {
   const pathname = usePathname();
+  // The chat page carries its own menu button in the conversation header, so
+  // the global burger steps aside there rather than showing a second one.
+  const isAgentChat = /^\/dashboard\/agents\/[^/]+\/chat$/.test(pathname);
   const { user, logout } = useUser();
   const t = useTranslations('TopBar');
   const isAdmin = useIsAdmin();
@@ -104,7 +107,7 @@ export default function TopBar({
     <header className="h-16 border-b border-border bg-surface flex items-center justify-between gap-2 px-4 shrink-0 sm:px-6">
       {/* Left: burger (mobile) + breadcrumbs */}
       <div className="flex min-w-0 items-center gap-2">
-        {onMenuClick && (
+        {onMenuClick && !isAgentChat && (
           <button
             type="button"
             onClick={onMenuClick}

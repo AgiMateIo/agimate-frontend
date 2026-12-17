@@ -6,25 +6,28 @@ import {
   ChatBubbleLeftRightIcon,
   PlusIcon,
 } from '@heroicons/react/24/outline';
-import { DropdownMenu } from '@/components/ui/DropdownMenu';
+import { DropdownMenu, type DropdownMenuItem } from '@/components/ui/DropdownMenu';
 
 interface WebchatMenuProps {
   sessionsOpen: boolean;
   onNewSession: () => void;
   onToggleSessions: () => void;
+  // Session-scoped actions (rename, runs, close) follow the chat navigation in
+  // the same menu so the header keeps one button.
+  extraItems?: DropdownMenuItem[];
 }
 
 export default function WebchatMenu({
   sessionsOpen,
   onNewSession,
   onToggleSessions,
+  extraItems,
 }: WebchatMenuProps) {
   const t = useTranslations('Chat');
   return (
     <DropdownMenu
       icon={Bars3Icon}
       label={t('menu')}
-      align="left"
       items={[
         {
           label: t('newSession'),
@@ -37,6 +40,7 @@ export default function WebchatMenu({
           onClick: onToggleSessions,
           checked: sessionsOpen,
         },
+        ...(extraItems ?? []),
       ]}
     />
   );

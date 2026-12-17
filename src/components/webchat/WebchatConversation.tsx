@@ -39,6 +39,8 @@ import MessageErrorAction from '@/components/sessions/MessageErrorAction';
 import { ChatMessageText } from './ChatMessageText';
 import { ChatMessageAttachments, type RefreshParts } from './ChatMessageAttachments';
 import { ComposerAttachments } from './ComposerAttachments';
+import { ChatIntro } from './ChatIntro';
+import { ChatSections } from './ChatSections';
 import { ChatStarters } from './ChatStarters';
 import FilePickerModal from '@/components/files/FilePickerModal';
 import RenameSessionModal from '@/components/sessions/RenameSessionModal';
@@ -55,6 +57,12 @@ interface WebchatConversationProps {
   // Decides whether the empty chat offers a greeting and starters: a WEBHOOK
   // agent answers from somebody else's code, which knows nothing of them.
   agentType: AgentType;
+  // Shown on a new-chat screen: the latest conversations and the way to the
+  // full list in the sessions drawer.
+  recentSessions: ChatSessionResponse[];
+  hasMoreSessions: boolean;
+  onSelectSession: (sessionId: string) => void;
+  onShowSessions: () => void;
   // Closing and renaming both answer the enriched row — one handler puts either
   // back into the sessions list.
   onSessionUpdated: (updated: ChatSessionResponse) => void;
@@ -140,6 +148,10 @@ export default function WebchatConversation({
   session,
   agentName,
   agentType,
+  recentSessions,
+  hasMoreSessions,
+  onSelectSession,
+  onShowSessions,
   onSessionUpdated,
   sessionsOpen,
   onNewSession,
@@ -200,9 +212,13 @@ export default function WebchatConversation({
     offersStarters && starters.data && (starters.data.greeting || starters.data.starters.length > 0)
       ? starters.data
       : null;
-  // Empty chat with starters: the two blocks sit together near the bottom
+  // Only a draft (no session yet) carries the recent chats; an existing empty
+  // conversation has nothing to say about where to start.
+  const introSessions = session.id ? [] : recentSessions;
+  const hasIntroContent = introSessions.length > 0;
+  // Empty chat with starters/intro: the blocks sit together near the bottom
   // instead of stretching the composer away from the prompts.
-  const showsStarters = isEmpty && !!startersData;
+  const showsStarters = isEmpty && (!!startersData || hasIntroContent);
 
   // Mark read on open only if something is unread; read once, since replies
   // arriving later are marked by the subscription below.
@@ -266,7 +282,9 @@ export default function WebchatConversation({
   // just pushed the last message up out of view.
   useEffect(() => {
     const el = listRef.current;
-    if (el && stickToBottomRef.current) el.scrollTop = el.scrollHeight;
+    // The new-chat screen opens at its top (greeting and sections) rather than
+    // scrolled down to the bottom-most content.
+    if (el && stickToBottomRef.current && !showsStarters) el.scrollTop = el.scrollHeight;
   }, [
     thread.messages,
     thread.awaitingReply,
@@ -275,6 +293,7 @@ export default function WebchatConversation({
     composer.attachments,
     inlineViews.views,
     inlineViews.descriptors,
+    showsStarters,
   ]);
 
   // The composer grows with the text rather than scrolling inside a fixed two
@@ -395,6 +414,127 @@ export default function WebchatConversation({
     }
   };
 
+  const composerField = (
+    <>
+      {(thread.sendError || thread.stopError) && (
+        <div className="pointer-events-auto mb-2">
+          <ErrorAlert>{thread.sendError || thread.stopError}</ErrorAlert>
+        </div>
+      )}
+      {session.closedAt ? (
+        <div className="pointer-events-auto rounded-2xl border border-border bg-background/80 py-2 text-center text-sm text-muted backdrop-blur-md">
+          {t('sessionClosedNotice')}
+        </div>
+      ) : (
+        <>
+          <input
+            ref={fileInputRef}
+            type="file"
+            multiple
+            hidden
+            onChange={(e) => {
+              composer.addFiles(Array.from(e.target.files ?? []));
+              e.target.value = ''; // allow re-picking the same file
+            }}
+          />
+          {/* One field, not a row of controls: the text grows the box
+              upwards and everything else lines up along its bottom edge.
+              Translucent + blurred, so a message passing underneath stays
+              present without being readable through the input. */}
+          <div className="pointer-events-auto rounded-2xl border border-border bg-background/80 backdrop-blur-md transition-colors focus-within:border-accent/60 focus-within:ring-1 focus-within:ring-accent/40">
+            {/* The field is inset from the corner instead of filling it: past
+                the row cap its scrollbar is drawn hard against the element's
+                own edge, and a square scrollbar track in a rounded corner
+                cuts a notch out of it. Insetting keeps the bar clear of the
+                curve — and unlike `overflow-hidden` on the box, it doesn't
+                clip the attach menu, which unfolds upwards out of it. */}
+            <div className="pl-3.5 pr-2 pt-3">
+              <textarea
+                ref={textareaRef}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={handleComposerKeyDown}
+                onPaste={handleComposerPaste}
+                placeholder={t('composerPlaceholder')}
+                rows={1}
+                // 16px below `sm`: iOS Safari zooms the page in on a focused
+                // input with a smaller font, and never zooms back out.
+                // `leading-6` is not decoration — the row cap is measured off it.
+                className="block w-full resize-none bg-transparent pb-1 pr-1 text-base leading-6 text-foreground placeholder:text-muted focus:outline-none sm:text-sm"
+              />
+            </div>
+            <div className="flex items-end gap-2 px-2 pb-2">
+              {/* Two ways to attach, one button: uploading from the device,
+                  and referencing a file the user already has — which needs
+                  no second upload and no second copy against the daily quota. */}
+              <DropdownMenu
+                icon={PlusIcon}
+                placement="top"
+                align="left"
+                disabled={!composer.canAddMore}
+                label={
+                  composer.canAddMore
+                    ? t('attachFiles')
+                    : t('maxAttachments', { max: MAX_ATTACHMENTS })
+                }
+                triggerClassName="grid h-8 w-8 place-items-center rounded-full border border-border text-muted transition-colors hover:border-accent hover:text-accent"
+                items={[
+                  {
+                    label: t('uploadFromDevice'),
+                    icon: ArrowUpTrayIcon,
+                    onClick: () => fileInputRef.current?.click(),
+                  },
+                  {
+                    label: t('pickFromFiles'),
+                    icon: FolderOpenIcon,
+                    onClick: () => setShowFilePicker(true),
+                  },
+                ]}
+              />
+              <div className="min-w-0 flex-1">
+                <ComposerAttachments
+                  attachments={composer.attachments}
+                  onRemove={composer.remove}
+                  onRetry={composer.retry}
+                />
+              </div>
+              {/* Stop appears next to send, never in place of it: a follow-up
+                  message stays legal while the agent works, and a button that
+                  changes meaning under the cursor turns a second send into a
+                  stop. Send therefore keeps the same spot either way. */}
+              {thread.awaitingReply && (
+                <button
+                  type="button"
+                  onClick={thread.stop}
+                  disabled={thread.stopping}
+                  title={thread.stopping ? t('stopping') : t('stopRun')}
+                  aria-label={thread.stopping ? t('stopping') : t('stopRun')}
+                  className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-border text-muted transition-colors hover:border-error/50 hover:text-error disabled:cursor-default disabled:opacity-50 disabled:hover:border-border disabled:hover:text-muted"
+                >
+                  <StopIcon className="h-4 w-4" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleSend}
+                disabled={sending || (!draft.trim() && composer.attachments.length === 0)}
+                title={t('send')}
+                aria-label={t('send')}
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground transition-colors hover:bg-accent/90 disabled:opacity-40 disabled:hover:bg-accent"
+              >
+                {sending ? (
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-accent-foreground/40 border-t-accent-foreground" />
+                ) : (
+                  <ArrowUpIcon className="h-4 w-4" />
+                )}
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+    </>
+  );
+
   return (
     <div
       className="relative flex flex-col h-full min-h-0"
@@ -417,11 +557,6 @@ export default function WebchatConversation({
           page-level agent header to give the conversation the full canvas. */}
       <div className="flex h-16 items-center justify-between gap-2 px-3 border-b border-border shrink-0 sm:gap-3 sm:px-4">
         <div className="flex items-center gap-2.5 min-w-0">
-          <WebchatMenu
-            sessionsOpen={sessionsOpen}
-            onNewSession={onNewSession}
-            onToggleSessions={onToggleSessions}
-          />
           <img src={getAgentAvatarUrl(agentName)} alt={agentName} className="h-8 w-8 rounded-lg shrink-0" />
           <div className="min-w-0">
             <div className="text-sm font-semibold text-foreground truncate">{agentName}</div>
@@ -433,50 +568,55 @@ export default function WebchatConversation({
             </div>
           </div>
         </div>
-        {/* Both header actions live in the overflow menu: neither is part of
-            writing a message, and a header that keeps them visible spends its
-            width on things used once per conversation. Closing is destructive
-            enough to sit apart, at the bottom and in the error colour. */}
-        {sessionId && (
-        <DropdownMenu
-          items={[
-            {
-              // The title is the only handle on a conversation in the list
-              // beside it, and the one the backend wrote from the first message
-              // rarely survives contact with a long chat.
-              label: t('rename'),
-              icon: PencilSquareIcon,
-              onClick: () => setRenaming(true),
-            },
-            {
-              // The chat shows what was said; the runs behind it show what was
-              // done — the tool calls, the reasoning, and the runs that were
-              // cancelled or that the agent has no memory of.
-              label: tRuns('viewRuns'),
-              icon: QueueListIcon,
-              onClick: () =>
-                router.push(
-                  `/dashboard/agents/${session.agentId}/runs?sessionId=${sessionId}`,
-                ),
-            },
-            ...(session.closedAt
-              ? []
-              : [
+        {/* Every header action lives in the one menu: navigation first, then
+            the conversation's own actions. Closing is destructive enough to
+            sit apart, at the bottom and in the error colour. */}
+        <WebchatMenu
+          sessionsOpen={sessionsOpen}
+          onNewSession={onNewSession}
+          onToggleSessions={onToggleSessions}
+          extraItems={
+            sessionId
+              ? [
                   {
-                    // The label doesn't change while the request is in flight —
-                    // the item just stops responding; "Loading…" in place of the
-                    // action reads as a different menu entry.
-                    label: t('closeSession'),
-                    icon: XCircleIcon,
-                    onClick: handleClose,
-                    disabled: closing,
-                    danger: true,
+                    // The title is the only handle on a conversation in the list
+                    // beside it, and the one the backend wrote from the first message
+                    // rarely survives contact with a long chat.
+                    label: t('rename'),
+                    icon: PencilSquareIcon,
+                    onClick: () => setRenaming(true),
                     separated: true,
                   },
-                ]),
-          ]}
+                  {
+                    // The chat shows what was said; the runs behind it show what was
+                    // done — the tool calls, the reasoning, and the runs that were
+                    // cancelled or that the agent has no memory of.
+                    label: tRuns('viewRuns'),
+                    icon: QueueListIcon,
+                    onClick: () =>
+                      router.push(
+                        `/dashboard/agents/${session.agentId}/runs?sessionId=${sessionId}`,
+                      ),
+                  },
+                  ...(session.closedAt
+                    ? []
+                    : [
+                        {
+                          // The label doesn't change while the request is in flight —
+                          // the item just stops responding; "Loading…" in place of the
+                          // action reads as a different menu entry.
+                          label: t('closeSession'),
+                          icon: XCircleIcon,
+                          onClick: handleClose,
+                          disabled: closing,
+                          danger: true,
+                          separated: true,
+                        },
+                      ]),
+                ]
+              : undefined
+          }
         />
-        )}
       </div>
 
       {/* Whoever is working on this conversation besides the agent itself —
@@ -520,14 +660,29 @@ export default function WebchatConversation({
 
           {thread.loading ? (
             <Placeholder size="sm">{t('loadingMessages')}</Placeholder>
-          ) : isEmpty && startersData ? (
-            <ChatStarters
-              agentName={agentName}
-              data={startersData}
-              disabled={sending}
-              onPick={handleStarter}
-              onHide={(starter) => hideStarter.mutate(starter)}
-            />
+          ) : isEmpty && showsStarters ? (
+            <>
+              <ChatIntro agentName={agentName} greeting={startersData?.greeting ?? null} />
+              {introSessions.length > 0 ? (
+                <ChatSections
+                  recentSessions={introSessions}
+                  hasMoreSessions={hasMoreSessions}
+                  onSelectSession={onSelectSession}
+                  onShowSessions={onShowSessions}
+                  data={startersData}
+                  disabled={sending}
+                  onPick={handleStarter}
+                  onHide={(starter) => hideStarter.mutate(starter)}
+                />
+              ) : (
+                <ChatStarters
+                  data={startersData}
+                  disabled={sending}
+                  onPick={handleStarter}
+                  onHide={(starter) => hideStarter.mutate(starter)}
+                />
+              )}
+            </>
           ) : isEmpty ? (
             <Placeholder size="sm">{t('noMessages')}</Placeholder>
           ) : (
@@ -603,122 +758,7 @@ export default function WebchatConversation({
                 : 'p-3 sm:p-4'
             }`}
           >
-            {(thread.sendError || thread.stopError) && (
-              <div className="pointer-events-auto mb-2">
-                <ErrorAlert>{thread.sendError || thread.stopError}</ErrorAlert>
-              </div>
-            )}
-            {session.closedAt ? (
-              <div className="pointer-events-auto rounded-2xl border border-border bg-background/80 py-2 text-center text-sm text-muted backdrop-blur-md">
-                {t('sessionClosedNotice')}
-              </div>
-            ) : (
-              <>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  multiple
-                  hidden
-                  onChange={(e) => {
-                    composer.addFiles(Array.from(e.target.files ?? []));
-                    e.target.value = ''; // allow re-picking the same file
-                  }}
-                />
-                {/* One field, not a row of controls: the text grows the box
-                    upwards and everything else lines up along its bottom edge.
-                    Translucent + blurred, so a message passing underneath stays
-                    present without being readable through the input. */}
-                <div className="pointer-events-auto rounded-2xl border border-border bg-background/80 backdrop-blur-md transition-colors focus-within:border-accent/60 focus-within:ring-1 focus-within:ring-accent/40">
-                  {/* The field is inset from the corner instead of filling it: past
-                      the row cap its scrollbar is drawn hard against the element's
-                      own edge, and a square scrollbar track in a rounded corner
-                      cuts a notch out of it. Insetting keeps the bar clear of the
-                      curve — and unlike `overflow-hidden` on the box, it doesn't
-                      clip the attach menu, which unfolds upwards out of it. */}
-                  <div className="pl-3.5 pr-2 pt-3">
-                    <textarea
-                      ref={textareaRef}
-                      value={draft}
-                      onChange={(e) => setDraft(e.target.value)}
-                      onKeyDown={handleComposerKeyDown}
-                      onPaste={handleComposerPaste}
-                      placeholder={t('composerPlaceholder')}
-                      rows={1}
-                      // 16px below `sm`: iOS Safari zooms the page in on a focused
-                      // input with a smaller font, and never zooms back out.
-                      // `leading-6` is not decoration — the row cap is measured off it.
-                      className="block w-full resize-none bg-transparent pb-1 pr-1 text-base leading-6 text-foreground placeholder:text-muted focus:outline-none sm:text-sm"
-                    />
-                  </div>
-                  <div className="flex items-end gap-2 px-2 pb-2">
-                    {/* Two ways to attach, one button: uploading from the device,
-                        and referencing a file the user already has — which needs
-                        no second upload and no second copy against the daily quota. */}
-                    <DropdownMenu
-                      icon={PlusIcon}
-                      placement="top"
-                      align="left"
-                      disabled={!composer.canAddMore}
-                      label={
-                        composer.canAddMore
-                          ? t('attachFiles')
-                          : t('maxAttachments', { max: MAX_ATTACHMENTS })
-                      }
-                      triggerClassName="grid h-8 w-8 place-items-center rounded-full border border-border text-muted transition-colors hover:border-accent hover:text-accent"
-                      items={[
-                        {
-                          label: t('uploadFromDevice'),
-                          icon: ArrowUpTrayIcon,
-                          onClick: () => fileInputRef.current?.click(),
-                        },
-                        {
-                          label: t('pickFromFiles'),
-                          icon: FolderOpenIcon,
-                          onClick: () => setShowFilePicker(true),
-                        },
-                      ]}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <ComposerAttachments
-                        attachments={composer.attachments}
-                        onRemove={composer.remove}
-                        onRetry={composer.retry}
-                      />
-                    </div>
-                    {/* Stop appears next to send, never in place of it: a follow-up
-                        message stays legal while the agent works, and a button that
-                        changes meaning under the cursor turns a second send into a
-                        stop. Send therefore keeps the same spot either way. */}
-                    {thread.awaitingReply && (
-                      <button
-                        type="button"
-                        onClick={thread.stop}
-                        disabled={thread.stopping}
-                        title={thread.stopping ? t('stopping') : t('stopRun')}
-                        aria-label={thread.stopping ? t('stopping') : t('stopRun')}
-                        className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-border text-muted transition-colors hover:border-error/50 hover:text-error disabled:cursor-default disabled:opacity-50 disabled:hover:border-border disabled:hover:text-muted"
-                      >
-                        <StopIcon className="h-4 w-4" />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={handleSend}
-                      disabled={sending || (!draft.trim() && composer.attachments.length === 0)}
-                      title={t('send')}
-                      aria-label={t('send')}
-                      className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground transition-colors hover:bg-accent/90 disabled:opacity-40 disabled:hover:bg-accent"
-                    >
-                      {sending ? (
-                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-accent-foreground/40 border-t-accent-foreground" />
-                      ) : (
-                        <ArrowUpIcon className="h-4 w-4" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
+            {composerField}
           </div>
         </div>
       </div>

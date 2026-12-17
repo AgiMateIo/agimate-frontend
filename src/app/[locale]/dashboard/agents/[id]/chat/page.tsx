@@ -21,6 +21,8 @@ import type { AgentResponse, ChatSessionResponse } from '@/types';
 
 // A conversation untouched for over an hour is not where the user left off.
 const STALE_SESSION_MS = 60 * 60 * 1000;
+// How many recent conversations the new-chat screen lists before "show others".
+const RECENT_SESSIONS = 4;
 const isSessionStale = (session: ChatSessionResponse) =>
   Date.now() - parseBackendDate(session.lastActivityAt).getTime() > STALE_SESSION_MS;
 
@@ -135,6 +137,16 @@ function AgentChatView({ agent }: { agent: AgentResponse }) {
 
   const toggleSessions = () => setSessionsOpen((v) => !v);
 
+  const handleSelectSession = useCallback(
+    (sessionId: string) => {
+      setDraftOpen(false);
+      setActiveSessionId(sessionId);
+      setSessionsOpen(false);
+      setViewSeq((v) => v + 1);
+    },
+    [setActiveSessionId],
+  );
+
   return (
     // Above the conversation's `key={sessionId}` remount on purpose: the draft
     // text and the attachment tray of every session opened on this screen live
@@ -153,6 +165,12 @@ function AgentChatView({ agent }: { agent: AgentResponse }) {
                 session={viewSession}
                 agentName={agent.name}
                 agentType={agent.type}
+                recentSessions={sessions.slice(0, RECENT_SESSIONS)}
+                hasMoreSessions={
+                  sessions.length > RECENT_SESSIONS || sessionsQuery.hasNextPage
+                }
+                onSelectSession={handleSelectSession}
+                onShowSessions={() => setSessionsOpen(true)}
                 onSessionUpdated={applySessionRow}
                 sessionsOpen={sessionsOpen}
                 onNewSession={handleNewSession}
@@ -180,12 +198,7 @@ function AgentChatView({ agent }: { agent: AgentResponse }) {
             sessions={sessions}
             sessionsLoading={sessionsQuery.isPending}
             activeSessionId={draftOpen ? null : activeSession?.id ?? null}
-            onSelectSession={(sessionId) => {
-              setDraftOpen(false);
-              setActiveSessionId(sessionId);
-              setSessionsOpen(false);
-              setViewSeq((v) => v + 1);
-            }}
+            onSelectSession={handleSelectSession}
             hasMoreSessions={sessionsQuery.hasNextPage}
             loadingMoreSessions={sessionsQuery.isFetchingNextPage}
             onLoadMoreSessions={() => sessionsQuery.fetchNextPage()}
