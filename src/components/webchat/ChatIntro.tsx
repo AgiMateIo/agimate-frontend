@@ -6,7 +6,7 @@ import { getAgentAvatarUrl } from '@/utils/avatar';
 // own introduction, drawn as a card, never as a bubble in the thread.
 export function ChatIntro({ agentName, greeting }: { agentName: string; greeting: string | null }) {
   return (
-    <div className="flex flex-col items-center gap-5 py-6 sm:py-10">
+    <div className="flex flex-col items-center gap-4 pb-1 pt-2 sm:pb-2 sm:pt-4">
       <img src={getAgentAvatarUrl(agentName)} alt="" className="h-12 w-12 rounded-xl" />
       {greeting && (
         <p className="max-w-xl whitespace-pre-wrap break-words text-center text-sm text-foreground">

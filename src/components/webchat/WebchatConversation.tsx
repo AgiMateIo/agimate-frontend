@@ -754,7 +754,7 @@ export default function WebchatConversation({
           <div
             className={`mx-auto w-full max-w-3xl ${
               showsStarters
-                ? 'px-3 pt-3 pb-8 sm:px-4 sm:pt-4 sm:pb-10'
+                ? 'px-3 pb-4 pt-2 sm:px-4 sm:pb-6 sm:pt-2'
                 : 'p-3 sm:p-4'
             }`}
           >
